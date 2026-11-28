@@ -1,16 +1,14 @@
 package decorators
 
 import (
-	"bufio"
 	"context"
 	"encoding/json/v2"
 	"fmt"
-	"io"
+	"k8s-assistant/internal/console"
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 	"k8s-assistant/internal/tools/commands"
 	"strings"
-	"sync"
 )
 
 type ApprovalFunc func(
@@ -53,28 +51,11 @@ func (a ApprovalDecorator) Execute(ctx context.Context,
 }
 
 type ConsoleApprover struct {
-	scanner *bufio.Scanner
-	mutex   sync.Mutex
+	input *console.Input
 }
 
-func NewConsoleApprover(reader io.Reader) *ConsoleApprover {
-	return &ConsoleApprover{
-		scanner: bufio.NewScanner(reader),
-	}
-}
-
-func (approver *ConsoleApprover) readLine(prompt string) (string, error) {
-	approver.mutex.Lock()
-	defer approver.mutex.Unlock()
-
-	fmt.Print(prompt)
-	if !approver.scanner.Scan() {
-		if approver.scanner.Err() != nil {
-			return "", approver.scanner.Err()
-		}
-		return "", io.EOF
-	}
-	return approver.scanner.Text(), nil
+func NewConsoleApprover(input *console.Input) *ConsoleApprover {
+	return &ConsoleApprover{input: input}
 }
 
 func (approver *ConsoleApprover) Confirm(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (bool, error) {
@@ -91,7 +72,7 @@ func (approver *ConsoleApprover) Confirm(ctx context.Context, namespace string, 
 	if ctx.Err() != nil {
 		return false, ctx.Err()
 	}
-	response, err := approver.readLine(prompt)
+	response, err := approver.input.ReadLine(prompt)
 	if err != nil {
 		return false, err
 	}

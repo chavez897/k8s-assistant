@@ -25,6 +25,7 @@ func (timer TimerDecorator) Execute(
 	client *k8s.Client,
 	namespace string,
 	toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
+	log.Printf("Executing tool: %s", toolCall.Function.Name)
 	before := time.Now()
 	response, err := timer.Command.Execute(ctx, client, namespace, toolCall)
 	executionStatus := "succeeded"

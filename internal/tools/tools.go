@@ -3,38 +3,44 @@ package tools
 import (
 	"context"
 	"fmt"
-	"k8s-assistant/internal/tools/decorators"
-	"os"
-
+	"k8s-assistant/internal/console"
 	"k8s-assistant/internal/tools/commands"
+	"k8s-assistant/internal/tools/decorators"
 
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 )
 
-var consoleApprover = decorators.NewConsoleApprover(os.Stdin)
-
-var commandRegistry = []commands.Command{
-	decorators.NewTimerDecorator(commands.ListPodsCommand{}),
-	decorators.NewTimerDecorator(commands.ListDeploymentsCommand{}),
-	decorators.NewApprovalDecorator(
-		decorators.NewTimerDecorator(
-			commands.CreateDeploymentCommand{},
-		),
-		consoleApprover.Confirm,
-	),
+type CommandRegistry struct {
+	commands []commands.Command
 }
 
-func Definitions() []ollama.Tools {
-	definitions := make([]ollama.Tools, 0, len(commandRegistry))
-	for _, command := range commandRegistry {
+func NewCommandRegistry(input *console.Input) *CommandRegistry {
+	var approver = decorators.NewConsoleApprover(input)
+	return &CommandRegistry{
+		commands: []commands.Command{
+			decorators.NewTimerDecorator(commands.ListPodsCommand{}),
+			decorators.NewTimerDecorator(commands.ListDeploymentsCommand{}),
+			decorators.NewApprovalDecorator(
+				decorators.NewTimerDecorator(
+					commands.CreateDeploymentCommand{},
+				),
+				approver.Confirm,
+			),
+		},
+	}
+}
+
+func (commandRegistry *CommandRegistry) Definitions() []ollama.Tools {
+	definitions := make([]ollama.Tools, 0, len(commandRegistry.commands))
+	for _, command := range commandRegistry.commands {
 		definitions = append(definitions, command.Definition())
 	}
 	return definitions
 }
 
-func Dispatch(ctx context.Context, client *k8s.Client, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
-	for _, command := range commandRegistry {
+func (commandRegistry *CommandRegistry) Dispatch(ctx context.Context, client *k8s.Client, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
+	for _, command := range commandRegistry.commands {
 		if command.Name() == commands.ToolName(toolCall.Function.Name) {
 			return command.Execute(ctx, client, namespace, toolCall)
 		}

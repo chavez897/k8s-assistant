@@ -4,7 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"log"
+	"k8s-assistant/internal/console"
 	"os"
 	"os/signal"
 	"strings"
@@ -19,6 +19,8 @@ const maxConcurrentToolCalls = 4
 const maxToolLoopIterations = 10
 
 func Run() error {
+	input := console.NewConsoleInput(os.Stdin)
+	registry := tools.NewCommandRegistry(input)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
@@ -27,11 +29,11 @@ func Run() error {
 		return err
 	}
 	fmt.Printf("Question: %s\n", question)
-	request, err := buildInitialOllamaRequest(question, k8sNamespace)
+	request, err := buildInitialOllamaRequest(question, k8sNamespace, registry)
 	if err != nil {
 		return fmt.Errorf("could not build initial Ollama request: %w", err)
 	}
-	response, err := agentLoop(ctx, k8sNamespace, request)
+	response, err := agentLoop(ctx, k8sNamespace, request, registry)
 	if err != nil {
 		return fmt.Errorf("could not execute agent loop: %w", err)
 	}
@@ -39,7 +41,12 @@ func Run() error {
 	return nil
 }
 
-func agentLoop(ctx context.Context, k8sNamespace string, request ollama.OllamaRequest) (ollama.OllamaResponse, error) {
+func agentLoop(
+	ctx context.Context,
+	k8sNamespace string,
+	request ollama.OllamaRequest,
+	registry *tools.CommandRegistry,
+) (ollama.OllamaResponse, error) {
 	response, err := ollama.SendChatRequest(ctx, request)
 	if err != nil {
 		return ollama.OllamaResponse{}, fmt.Errorf("could not send Ollama request: %w", err)
@@ -60,7 +67,7 @@ func agentLoop(ctx context.Context, k8sNamespace string, request ollama.OllamaRe
 		}
 		toolCalls := response.Message.ToolCalls
 		request.Messages = append(request.Messages, response.Message)
-		toolMessages, err := executeToolCalls(ctx, k8sClient, k8sNamespace, toolCalls)
+		toolMessages, err := executeToolCalls(ctx, k8sClient, k8sNamespace, toolCalls, registry)
 		if err != nil {
 			return ollama.OllamaResponse{}, err
 		}
@@ -76,11 +83,16 @@ func agentLoop(ctx context.Context, k8sNamespace string, request ollama.OllamaRe
 	return response, nil
 }
 
-func executeToolCalls(ctx context.Context, k8sClient *k8s.Client, k8sNamespace string, toolCalls []ollama.OllamaToolCall) ([]ollama.OllamaMessage, error) {
+func executeToolCalls(
+	ctx context.Context,
+	k8sClient *k8s.Client,
+	k8sNamespace string,
+	toolCalls []ollama.OllamaToolCall,
+	registry *tools.CommandRegistry,
+) ([]ollama.OllamaMessage, error) {
 	toolMessages := make([]ollama.OllamaMessage, len(toolCalls))
 	toolErrors := make([]error, len(toolCalls))
 	jobs := make(chan toolJob, len(toolCalls))
-	log.Printf("Executing %d tool calls...\n", len(toolCalls))
 	for i, toolCall := range toolCalls {
 		jobs <- toolJob{index: i, toolCall: toolCall}
 	}
@@ -95,7 +107,7 @@ func executeToolCalls(ctx context.Context, k8sClient *k8s.Client, k8sNamespace s
 			defer waitGroup.Done()
 
 			for job := range jobs {
-				toolMessage, err := tools.Dispatch(ctx, k8sClient, k8sNamespace, job.toolCall)
+				toolMessage, err := registry.Dispatch(ctx, k8sClient, k8sNamespace, job.toolCall)
 				if err != nil {
 					toolErrors[job.index] = fmt.Errorf(
 						"could not execute tool %q: %w",
@@ -118,13 +130,17 @@ func executeToolCalls(ctx context.Context, k8sClient *k8s.Client, k8sNamespace s
 	return toolMessages, nil
 }
 
-func buildInitialOllamaRequest(question, k8sNamespace string) (ollama.OllamaRequest, error) {
+func buildInitialOllamaRequest(
+	question string,
+	k8sNamespace string,
+	registry *tools.CommandRegistry,
+) (ollama.OllamaRequest, error) {
 	prompt, err := ollama.BuildPrompt(k8sNamespace, question)
 	if err != nil {
 		return ollama.OllamaRequest{}, fmt.Errorf("could not build prompt: %w", err)
 	}
 	request := ollama.BuildOllamaRequest(prompt)
-	request.Tools = tools.Definitions()
+	request.Tools = registry.Definitions()
 	return request, nil
 }
 
