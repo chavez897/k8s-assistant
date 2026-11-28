@@ -15,10 +15,12 @@ import (
 var consoleApprover = decorators.NewConsoleApprover(os.Stdin)
 
 var commandRegistry = []commands.Command{
-	commands.ListPodsCommand{},
-	commands.ListDeploymentsCommand{},
+	decorators.NewTimerDecorator(commands.ListPodsCommand{}),
+	decorators.NewTimerDecorator(commands.ListDeploymentsCommand{}),
 	decorators.NewApprovalDecorator(
-		commands.CreateDeploymentCommand{},
+		decorators.NewTimerDecorator(
+			commands.CreateDeploymentCommand{},
+		),
 		consoleApprover.Confirm,
 	),
 }

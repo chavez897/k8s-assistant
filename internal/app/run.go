@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log"
 	"os"
 	"os/signal"
 	"strings"
@@ -79,7 +80,7 @@ func executeToolCalls(ctx context.Context, k8sClient *k8s.Client, k8sNamespace s
 	toolMessages := make([]ollama.OllamaMessage, len(toolCalls))
 	toolErrors := make([]error, len(toolCalls))
 	jobs := make(chan toolJob, len(toolCalls))
-	fmt.Printf("Executing %d tool calls...\n", len(toolCalls))
+	log.Printf("Executing %d tool calls...\n", len(toolCalls))
 	for i, toolCall := range toolCalls {
 		jobs <- toolJob{index: i, toolCall: toolCall}
 	}
