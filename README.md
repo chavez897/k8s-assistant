@@ -1,19 +1,20 @@
-# Kubernetes Pod Status Q&A
+# Kubernetes Assistant
 
-A Go CLI that answers natural-language questions about Kubernetes pods and deployments. It uses the current kubeconfig context and a local Ollama model. It includes read tools for pod and deployment status and a write tool that can create a Deployment in the selected namespace.
+A Go CLI for asking questions about Kubernetes resources and requesting Kubernetes tasks in natural language. It uses the current kubeconfig context and a local Ollama model. The assistant can inspect pod and deployment status and, with explicit user approval, create a Deployment in the selected namespace.
 
 ## What it does
 
-- Accepts a question and an optional namespace (`default` by default).
-- Sends the question and registered tool definitions to Ollama.
-- Lets the model request pod/deployment status or create a Deployment through an allowlisted command registry.
-- Creates Deployments using the model-provided name, image, and replica count (limited to 1–5) in the CLI-selected namespace.
+- Accepts a question or task and an optional namespace (`default` by default).
+- Sends the request and registered tool definitions to Ollama.
+- Lets the model inspect pod/deployment status or request Deployment creation through an allowlisted command registry.
+- Requires a console confirmation before attempting to create a Deployment. The prompt shows the tool name, namespace, and arguments; declining prevents the write.
+- Creates Deployments in the CLI-selected namespace using a name, container image, and replica count from 1 to 5.
 - Returns concise Kubernetes summaries to Ollama and prints its final answer.
 - Executes up to four tool calls concurrently per response, while preserving their original order in the conversation.
 - Cancels in-flight Ollama HTTP and Kubernetes API requests when interrupted with Ctrl+C.
 - Limits the agent to 10 tool-call rounds and applies a two-minute timeout to each Ollama request.
 
-The model cannot execute shell commands, but it can create Deployments without an additional confirmation prompt. Creating a Deployment runs the specified container image in the cluster and can consume resources. Use this capability only with a cluster where model-requested writes are acceptable, and grant the kubeconfig identity only the permissions needed. Keep Ollama local and private.
+The model cannot execute shell commands; its Kubernetes actions are limited to the registered tools. Creating a Deployment runs the specified container image in the cluster and can consume resources. Review the confirmation details, use this capability only with a cluster where such writes are acceptable, and grant the kubeconfig identity only the permissions needed. Keep Ollama local and private.
 
 ## Requirements
 
@@ -31,7 +32,13 @@ Start Ollama and ensure the desired Kubernetes context is active, then run from 
 go run . -namespace kube-system "Which pods are restarting?"
 ```
 
-The `-namespace` flag is optional and defaults to `default`. Questions can also be passed as multiple arguments; the CLI joins them with spaces. Quoting the question is recommended, especially when it contains shell punctuation.
+The `-namespace` flag is optional and defaults to `default`. Requests can also be passed as multiple arguments; the CLI joins them with spaces. Quoting the request is recommended, especially when it contains shell punctuation. For example, a task request could be:
+
+```sh
+go run . -namespace demo "Create a deployment named web using nginx:1.27 with 2 replicas"
+```
+
+The CLI currently handles one request per run. Interactive follow-up turns—such as answering a clarification question without restarting the CLI—are not implemented yet.
 
 Run the package build/tests with:
 
@@ -54,10 +61,11 @@ Tool definitions and dispatch are built from an ordered command registry. To add
 
 ## Current limitations and follow-up
 
+- The model's instructions do not yet explicitly require asking for missing Deployment details rather than guessing.
 - Deployment summaries currently include match-label selectors only; selector expressions and deployment conditions are not populated.
 - The test suite needs focused unit tests for input validation, Kubernetes summaries, command dispatch, serialization, and cancellation/concurrency behavior.
 - End-to-end verification is still needed for multi-tool rounds and cancellation while Ollama or Kubernetes requests are in flight.
 
-Before expanding the tool set, prioritize focused behavioral tests and end-to-end checks for multi-tool execution, cancellation, timeout behavior, and the Deployment write path.
+Prioritize interactive clarification and focused behavioral/end-to-end checks for tool execution, approval, cancellation, timeout behavior, and the Deployment write path before expanding the tool set.
 
 See [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) for development decisions, learning preferences, and the current roadmap.
