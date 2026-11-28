@@ -3,7 +3,6 @@ package commands
 import (
 	"encoding/json/v2"
 	"fmt"
-
 	"k8s-assistant/internal/ollama"
 )
 

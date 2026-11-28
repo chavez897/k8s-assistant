@@ -3,6 +3,8 @@ package tools
 import (
 	"context"
 	"fmt"
+	"k8s-assistant/internal/tools/decorators"
+	"os"
 
 	"k8s-assistant/internal/tools/commands"
 
@@ -10,10 +12,15 @@ import (
 	"k8s-assistant/internal/ollama"
 )
 
+var consoleApprover = decorators.NewConsoleApprover(os.Stdin)
+
 var commandRegistry = []commands.Command{
 	commands.ListPodsCommand{},
 	commands.ListDeploymentsCommand{},
-	commands.CreateDeploymentCommand{},
+	decorators.NewApprovalDecorator(
+		commands.CreateDeploymentCommand{},
+		consoleApprover.Confirm,
+	),
 }
 
 func Definitions() []ollama.Tools {
