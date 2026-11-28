@@ -22,23 +22,86 @@ The model cannot execute shell commands; its Kubernetes actions are limited to t
 - A reachable Kubernetes cluster and kubeconfig with permission to read pods/deployments and create deployments in the selected namespace.
 - Ollama running locally at `http://localhost:11434`, with the configured model `gemma4:e2b` available.
 
-The project has been developed with a kind cluster using Podman. Other Kubernetes distributions should work through the current kubeconfig context.
+The following setup uses kind with Podman, matching the project's development environment. Other Kubernetes distributions should work through the current kubeconfig context.
+
+## Set up a local Kubernetes cluster
+
+On macOS with Homebrew, install the tools:
+
+```sh
+brew install podman kubectl kind
+```
+
+Initialize and start Podman's virtual machine. Skip `init` if you have already initialized it:
+
+```sh
+podman machine init
+podman machine start
+```
+
+Create a local kind cluster using Podman as its container provider:
+
+```sh
+KIND_EXPERIMENTAL_PROVIDER=podman kind create cluster --name k8s-assistant
+kubectl config use-context kind-k8s-assistant
+kubectl get nodes
+```
+
+Confirm that kubectl is pointed at the intended cluster before running the assistant:
+
+```sh
+kubectl config current-context
+kubectl cluster-info
+```
+
+The default kind kubeconfig identity has broad permissions. Keep this cluster local and disposable; do not use a production context for experimenting with Deployment creation. The assistant uses the current kubeconfig context and does not create namespaces, so choose an existing namespace (the default is `default`).
+
+To remove this development cluster when you no longer need it:
+
+```sh
+kind delete cluster --name k8s-assistant
+```
+
+## Set up Ollama
+
+Install Ollama from [ollama.com/download](https://ollama.com/download). On macOS with Homebrew, you can instead install it with:
+
+```sh
+brew install ollama
+```
+
+Start Ollama if it is not already running. Keep this command running in a separate terminal:
+
+```sh
+ollama serve
+```
+
+In another terminal, download the model configured by the application and verify it is available:
+
+```sh
+ollama pull gemma4:e2b
+ollama list
+```
+
+The application sends requests to `http://localhost:11434` and currently hard-codes the model name `gemma4:e2b` in `internal/ollama/client.go`.
 
 ## Run
 
-Start Ollama and ensure the desired Kubernetes context is active, then run from the project directory:
+From the project directory, ask about resources in a namespace:
 
 ```sh
 go run . -namespace kube-system "Which pods are restarting?"
 ```
 
-The `-namespace` flag is optional and defaults to `default`. Requests can also be passed as multiple arguments; the CLI joins them with spaces. Quoting the request is recommended, especially when it contains shell punctuation. For example, a task request could be:
+The `-namespace` flag is optional and defaults to `default`. Requests can also be passed as multiple arguments; the CLI joins them with spaces. Quoting the request is recommended, especially when it contains shell punctuation.
+
+To try the write path, use a local development cluster and an existing namespace:
 
 ```sh
-go run . -namespace demo "Create a deployment named web using nginx:1.27 with 2 replicas"
+go run . -namespace default "Create a deployment named web using nginx:1.27 with 2 replicas"
 ```
 
-The CLI currently handles one request per run. Interactive follow-up turns—such as answering a clarification question without restarting the CLI—are not implemented yet.
+Review the displayed tool name, namespace, and arguments before approving. Declining prevents the Deployment from being created. The CLI currently handles one request per run; interactive follow-up turns for clarification are not implemented yet.
 
 Run the package build/tests with:
 

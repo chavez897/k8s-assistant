@@ -35,6 +35,8 @@ Use this document to continue the project and Go-learning sessions.
 
 The user reports a macOS `darwin/arm64` development machine, a Podman-backed kind cluster named `k8s-assistant`, and a configured kubectl context. Ollama with `gemma4:e2b` and its local API were previously verified by the user.
 
+For a fresh local setup on macOS, install Podman, kind, and kubectl with Homebrew (`brew install podman kubectl kind`), initialize/start the Podman machine, then create the cluster with `KIND_EXPERIMENTAL_PROVIDER=podman kind create cluster --name k8s-assistant`. Select and verify `kind-k8s-assistant` with kubectl. Install Ollama from its official download or Homebrew, start `ollama serve`, and fetch the configured model using `ollama pull gemma4:e2b`. The README contains the full commands and safety notes.
+
 Example:
 
 ```sh
