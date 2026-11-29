@@ -21,11 +21,15 @@ func (CreateDeploymentCommand) Name() ToolName {
 	return ToolNameCreateDeployment
 }
 
-func (CreateDeploymentCommand) Definition() ollama.Tools {
+func (CreateDeploymentCommand) ExclusiveExecution() bool {
+	return false
+}
+
+func (command CreateDeploymentCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",
 		Function: ollama.Function{
-			Name:        string(CreateDeploymentCommand{}.Name()),
+			Name:        string(command.Name()),
 			Description: "Create a new deployment in the namespace selected by the CLI.",
 			Parameters: ollama.FunctionParameters{
 				Type: "object",

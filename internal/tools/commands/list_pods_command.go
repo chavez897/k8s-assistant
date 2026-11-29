@@ -15,15 +15,19 @@ func NewListPodsCommand(kubernetes *k8s.LazyClient) ListPodsCommand {
 	return ListPodsCommand{kubernetes: kubernetes}
 }
 
-func (ListPodsCommand) Name() ToolName {
+func (ListPodsCommand) ExclusiveExecution() bool {
+	return false
+}
+
+func (command ListPodsCommand) Name() ToolName {
 	return ToolNameListPods
 }
 
-func (ListPodsCommand) Definition() ollama.Tools {
+func (command ListPodsCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",
 		Function: ollama.Function{
-			Name:        string(ListPodsCommand{}.Name()),
+			Name:        string(command.Name()),
 			Description: "Read-only: list pod status in the namespace selected by the CLI.",
 			Parameters: ollama.FunctionParameters{
 				Type:       "object",

@@ -20,11 +20,15 @@ func (ListDeploymentsCommand) Name() ToolName {
 	return ToolNameListDeployments
 }
 
-func (ListDeploymentsCommand) Definition() ollama.Tools {
+func (ListDeploymentsCommand) ExclusiveExecution() bool {
+	return false
+}
+
+func (command ListDeploymentsCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",
 		Function: ollama.Function{
-			Name:        string(ListDeploymentsCommand{}.Name()),
+			Name:        string(command.Name()),
 			Description: "Read-only: list deployment status in the namespace selected by the CLI.",
 			Parameters: ollama.FunctionParameters{
 				Type:       "object",

@@ -19,15 +19,19 @@ func NewAskUser(input *console.Input) AskUserCommand {
 	}
 }
 
-func (askUser AskUserCommand) Name() ToolName {
+func (AskUserCommand) Name() ToolName {
 	return ToolNameAskUser
 }
 
-func (askUser AskUserCommand) Definition() ollama.Tools {
+func (AskUserCommand) ExclusiveExecution() bool {
+	return true
+}
+
+func (command AskUserCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",
 		Function: ollama.Function{
-			Name:        string(AskUserCommand{}.Name()),
+			Name:        string(command.Name()),
 			Description: "When details for a task are not enough or not clear ask user for clarification or details",
 			Parameters: ollama.FunctionParameters{
 				Type: "object",
@@ -43,7 +47,7 @@ func (askUser AskUserCommand) Definition() ollama.Tools {
 	}
 }
 
-func (askUser AskUserCommand) Execute(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
+func (command AskUserCommand) Execute(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
 	data, err := json.Marshal(toolCall.Function.Arguments)
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not parse the arguments: %w", err)
@@ -60,7 +64,7 @@ func (askUser AskUserCommand) Execute(ctx context.Context, namespace string, too
 	if ctx.Err() != nil {
 		return ollama.OllamaMessage{}, ctx.Err()
 	}
-	response, err := askUser.input.ReadLine(prompt)
+	response, err := command.input.ReadLine(prompt)
 	if err != nil {
 		return ollama.OllamaMessage{}, err
 	}
