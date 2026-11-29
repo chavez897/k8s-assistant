@@ -10,10 +10,10 @@ import (
 )
 
 type CreateDeploymentCommand struct {
-	kubernetes Kubernetes
+	kubernetes *k8s.LazyClient
 }
 
-func NewCreateDeploymentCommand(kubernetes Kubernetes) CreateDeploymentCommand {
+func NewCreateDeploymentCommand(kubernetes *k8s.LazyClient) CreateDeploymentCommand {
 	return CreateDeploymentCommand{kubernetes: kubernetes}
 }
 

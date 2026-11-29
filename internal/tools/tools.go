@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"k8s-assistant/internal/console"
+	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/tools/commands"
 	"k8s-assistant/internal/tools/decorators"
 
@@ -14,7 +15,7 @@ type CommandRegistry struct {
 	commands []commands.Command
 }
 
-func NewCommandRegistry(input *console.Input, kubernetes commands.Kubernetes) *CommandRegistry {
+func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *CommandRegistry {
 	var approver = decorators.NewConsoleApprover(input)
 	return &CommandRegistry{
 		commands: []commands.Command{

@@ -3,14 +3,15 @@ package commands
 import (
 	"context"
 	"fmt"
+	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 )
 
 type ListPodsCommand struct {
-	kubernetes Kubernetes
+	kubernetes *k8s.LazyClient
 }
 
-func NewListPodsCommand(kubernetes Kubernetes) ListPodsCommand {
+func NewListPodsCommand(kubernetes *k8s.LazyClient) ListPodsCommand {
 	return ListPodsCommand{kubernetes: kubernetes}
 }
 
