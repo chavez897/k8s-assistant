@@ -7,7 +7,6 @@ import (
 	"k8s-assistant/internal/tools/commands"
 	"k8s-assistant/internal/tools/decorators"
 
-	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 )
 
@@ -15,15 +14,15 @@ type CommandRegistry struct {
 	commands []commands.Command
 }
 
-func NewCommandRegistry(input *console.Input) *CommandRegistry {
+func NewCommandRegistry(input *console.Input, kubernetes commands.Kubernetes) *CommandRegistry {
 	var approver = decorators.NewConsoleApprover(input)
 	return &CommandRegistry{
 		commands: []commands.Command{
-			decorators.NewTimerDecorator(commands.ListPodsCommand{}),
-			decorators.NewTimerDecorator(commands.ListDeploymentsCommand{}),
+			decorators.NewTimerDecorator(commands.NewListPodsCommand(kubernetes)),
+			decorators.NewTimerDecorator(commands.NewListDeploymentsCommand(kubernetes)),
 			decorators.NewApprovalDecorator(
 				decorators.NewTimerDecorator(
-					commands.CreateDeploymentCommand{},
+					commands.NewCreateDeploymentCommand(kubernetes),
 				),
 				approver.Confirm,
 			),
@@ -39,10 +38,10 @@ func (commandRegistry *CommandRegistry) Definitions() []ollama.Tools {
 	return definitions
 }
 
-func (commandRegistry *CommandRegistry) Dispatch(ctx context.Context, client *k8s.Client, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
+func (commandRegistry *CommandRegistry) Dispatch(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
 	for _, command := range commandRegistry.commands {
 		if command.Name() == commands.ToolName(toolCall.Function.Name) {
-			return command.Execute(ctx, client, namespace, toolCall)
+			return command.Execute(ctx, namespace, toolCall)
 		}
 	}
 	return ollama.OllamaMessage{}, fmt.Errorf("unknown tool call: %s", toolCall.Function.Name)

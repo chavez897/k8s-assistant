@@ -18,5 +18,15 @@ const (
 type Command interface {
 	Name() ToolName
 	Definition() ollama.Tools
-	Execute(ctx context.Context, client *k8s.Client, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error)
+	Execute(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error)
+}
+
+type Kubernetes interface {
+	GetPods(ctx context.Context, namespace string) ([]k8s.PodInfo, error)
+	GetDeployments(ctx context.Context, namespace string) ([]k8s.DeploymentInfo, error)
+	CreateDeployment(ctx context.Context, namespace string, request k8s.CreateDeploymentRequest) (k8s.DeploymentInfo, error)
+}
+
+type UserInput interface {
+	ReadLine(prompt string) (string, error)
 }

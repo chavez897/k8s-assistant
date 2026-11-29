@@ -3,12 +3,16 @@ package commands
 import (
 	"context"
 	"fmt"
-
-	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 )
 
-type ListPodsCommand struct{}
+type ListPodsCommand struct {
+	kubernetes Kubernetes
+}
+
+func NewListPodsCommand(kubernetes Kubernetes) ListPodsCommand {
+	return ListPodsCommand{kubernetes: kubernetes}
+}
 
 func (ListPodsCommand) Name() ToolName {
 	return ToolNameListPods
@@ -29,9 +33,9 @@ func (ListPodsCommand) Definition() ollama.Tools {
 	}
 }
 
-func (ListPodsCommand) Execute(ctx context.Context, client *k8s.Client, namespace string,
+func (command ListPodsCommand) Execute(ctx context.Context, namespace string,
 	toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
-	pods, err := client.GetPods(ctx, namespace)
+	pods, err := command.kubernetes.GetPods(ctx, namespace)
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not get Kubernetes pods: %w", err)
 	}

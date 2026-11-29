@@ -5,7 +5,6 @@ import (
 	"log"
 	"time"
 
-	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 	"k8s-assistant/internal/tools/commands"
 )
@@ -22,12 +21,11 @@ func NewTimerDecorator(command commands.Command) *TimerDecorator {
 
 func (timer TimerDecorator) Execute(
 	ctx context.Context,
-	client *k8s.Client,
 	namespace string,
 	toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
 	log.Printf("Executing tool: %s", toolCall.Function.Name)
 	before := time.Now()
-	response, err := timer.Command.Execute(ctx, client, namespace, toolCall)
+	response, err := timer.Command.Execute(ctx, namespace, toolCall)
 	executionStatus := "succeeded"
 	if err != nil {
 		executionStatus = "failed"

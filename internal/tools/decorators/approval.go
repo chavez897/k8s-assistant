@@ -5,7 +5,6 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"k8s-assistant/internal/console"
-	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 	"k8s-assistant/internal/tools/commands"
 	"strings"
@@ -30,8 +29,8 @@ func NewApprovalDecorator(
 	}
 }
 
-func (a ApprovalDecorator) Execute(ctx context.Context,
-	client *k8s.Client,
+func (a ApprovalDecorator) Execute(
+	ctx context.Context,
 	namespace string,
 	toolCall ollama.OllamaToolCall,
 ) (ollama.OllamaMessage, error) {
@@ -47,7 +46,7 @@ func (a ApprovalDecorator) Execute(ctx context.Context,
 			ToolCallId: toolCall.Id,
 		}, nil
 	}
-	return a.Command.Execute(ctx, client, namespace, toolCall)
+	return a.Command.Execute(ctx, namespace, toolCall)
 }
 
 type ConsoleApprover struct {

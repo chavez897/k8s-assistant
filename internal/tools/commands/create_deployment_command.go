@@ -9,7 +9,13 @@ import (
 	"strings"
 )
 
-type CreateDeploymentCommand struct{}
+type CreateDeploymentCommand struct {
+	kubernetes Kubernetes
+}
+
+func NewCreateDeploymentCommand(kubernetes Kubernetes) CreateDeploymentCommand {
+	return CreateDeploymentCommand{kubernetes: kubernetes}
+}
 
 func (CreateDeploymentCommand) Name() ToolName {
 	return ToolNameCreateDeployment
@@ -45,12 +51,12 @@ func (CreateDeploymentCommand) Definition() ollama.Tools {
 	}
 }
 
-func (CreateDeploymentCommand) Execute(ctx context.Context, client *k8s.Client, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
+func (command CreateDeploymentCommand) Execute(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
 	request, err := parseCreateDeploymentArguments(toolCall.Function.Arguments)
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not parse the arguments: %w", err)
 	}
-	deploymentInfo, err := client.CreateDeployment(ctx, namespace, request)
+	deploymentInfo, err := command.kubernetes.CreateDeployment(ctx, namespace, request)
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not create Kubernetes deployment: %w", err)
 	}

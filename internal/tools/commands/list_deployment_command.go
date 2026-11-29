@@ -4,11 +4,16 @@ import (
 	"context"
 	"fmt"
 
-	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 )
 
-type ListDeploymentsCommand struct{}
+type ListDeploymentsCommand struct {
+	kubernetes Kubernetes
+}
+
+func NewListDeploymentsCommand(kubernetes Kubernetes) ListDeploymentsCommand {
+	return ListDeploymentsCommand{kubernetes: kubernetes}
+}
 
 func (ListDeploymentsCommand) Name() ToolName {
 	return ToolNameListDeployments
@@ -29,9 +34,9 @@ func (ListDeploymentsCommand) Definition() ollama.Tools {
 	}
 }
 
-func (ListDeploymentsCommand) Execute(ctx context.Context, client *k8s.Client, namespace string,
+func (command ListDeploymentsCommand) Execute(ctx context.Context, namespace string,
 	toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
-	deployments, err := client.GetDeployments(ctx, namespace)
+	deployments, err := command.kubernetes.GetDeployments(ctx, namespace)
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not get Kubernetes deployments: %w", err)
 	}

@@ -5,12 +5,12 @@ import (
 	"flag"
 	"fmt"
 	"k8s-assistant/internal/console"
+	"k8s-assistant/internal/k8s"
 	"os"
 	"os/signal"
 	"strings"
 	"sync"
 
-	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
 	"k8s-assistant/internal/tools"
 )
@@ -20,7 +20,8 @@ const maxToolLoopIterations = 10
 
 func Run() error {
 	input := console.NewConsoleInput(os.Stdin)
-	registry := tools.NewCommandRegistry(input)
+	kubernetes := k8s.NewLazyClient()
+	registry := tools.NewCommandRegistry(input, kubernetes)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
@@ -52,14 +53,6 @@ func agentLoop(
 		return ollama.OllamaResponse{}, fmt.Errorf("could not send Ollama request: %w", err)
 	}
 
-	var k8sClient *k8s.Client
-	if len(response.Message.ToolCalls) > 0 {
-		k8sClient, err = k8s.NewClient()
-		if err != nil {
-			return ollama.OllamaResponse{}, fmt.Errorf("could not create Kubernetes client: %w", err)
-		}
-	}
-
 	loopCount := 0
 	for len(response.Message.ToolCalls) > 0 {
 		if loopCount >= maxToolLoopIterations {
@@ -67,7 +60,7 @@ func agentLoop(
 		}
 		toolCalls := response.Message.ToolCalls
 		request.Messages = append(request.Messages, response.Message)
-		toolMessages, err := executeToolCalls(ctx, k8sClient, k8sNamespace, toolCalls, registry)
+		toolMessages, err := executeToolCalls(ctx, k8sNamespace, toolCalls, registry)
 		if err != nil {
 			return ollama.OllamaResponse{}, err
 		}
@@ -85,7 +78,6 @@ func agentLoop(
 
 func executeToolCalls(
 	ctx context.Context,
-	k8sClient *k8s.Client,
 	k8sNamespace string,
 	toolCalls []ollama.OllamaToolCall,
 	registry *tools.CommandRegistry,
@@ -107,7 +99,7 @@ func executeToolCalls(
 			defer waitGroup.Done()
 
 			for job := range jobs {
-				toolMessage, err := registry.Dispatch(ctx, k8sClient, k8sNamespace, job.toolCall)
+				toolMessage, err := registry.Dispatch(ctx, k8sNamespace, job.toolCall)
 				if err != nil {
 					toolErrors[job.index] = fmt.Errorf(
 						"could not execute tool %q: %w",
