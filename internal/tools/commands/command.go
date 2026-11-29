@@ -12,6 +12,7 @@ const (
 	ToolNameListPods         ToolName = "list_pods"
 	ToolNameListDeployments  ToolName = "list_deployments"
 	ToolNameCreateDeployment ToolName = "create_deployment"
+	ToolNameAskUser          ToolName = "ask_user"
 )
 
 type Command interface {

@@ -19,6 +19,7 @@ func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *Comma
 	var approver = decorators.NewConsoleApprover(input)
 	return &CommandRegistry{
 		commands: []commands.Command{
+			commands.NewAskUser(input),
 			decorators.NewTimerDecorator(commands.NewListPodsCommand(kubernetes)),
 			decorators.NewTimerDecorator(commands.NewListDeploymentsCommand(kubernetes)),
 			decorators.NewApprovalDecorator(
