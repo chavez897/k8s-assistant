@@ -18,3 +18,17 @@ func newToolMessage(namespace, resourceName, toolCallId string, toolName ToolNam
 		ToolCallId: toolCallId,
 	}, nil
 }
+
+func BuildExclusiveExecutionRejectionMessages(toolCalls []ollama.OllamaToolCall, exclusiveTool string) []ollama.OllamaMessage {
+	toolMessages := make([]ollama.OllamaMessage, len(toolCalls))
+	for i, toolCall := range toolCalls {
+		toolMessages[i] = ollama.OllamaMessage{
+			Role: "tool",
+			Content: fmt.Sprintf("TOOL NOT EXECUTED. Rejected the tool %s. %s must be executed alone",
+				toolCall.Function.Name, exclusiveTool),
+			ToolName:   toolCall.Function.Name,
+			ToolCallId: toolCall.Id,
+		}
+	}
+	return toolMessages
+}

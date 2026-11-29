@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"k8s-assistant/internal/console"
 	"k8s-assistant/internal/k8s"
+	"k8s-assistant/internal/tools/commands"
 	"os"
 	"os/signal"
 	"strings"
@@ -82,9 +83,15 @@ func executeToolCalls(
 	toolCalls []ollama.OllamaToolCall,
 	registry *tools.CommandRegistry,
 ) ([]ollama.OllamaMessage, error) {
+	reject, rejectResponse := validateExclusiveToolExecution(toolCalls, registry)
+	if reject {
+		return rejectResponse, nil
+	}
+
 	toolMessages := make([]ollama.OllamaMessage, len(toolCalls))
 	toolErrors := make([]error, len(toolCalls))
 	jobs := make(chan toolJob, len(toolCalls))
+
 	for i, toolCall := range toolCalls {
 		jobs <- toolJob{index: i, toolCall: toolCall}
 	}
@@ -131,7 +138,7 @@ func buildInitialOllamaRequest(
 	if err != nil {
 		return ollama.OllamaRequest{}, fmt.Errorf("could not build prompt: %w", err)
 	}
-	request := ollama.BuildOllamaRequest(prompt)
+	request := ollama.BuildOllamaRequest(prompt, registry.ExclusiveToolNames())
 	request.Tools = registry.Definitions()
 	return request, nil
 }
@@ -156,6 +163,22 @@ func sanitizeInput(input, inputName string) (string, error) {
 		return "", fmt.Errorf("empty %s provided", inputName)
 	}
 	return sanitizedInput, nil
+}
+
+func validateExclusiveToolExecution(toolCalls []ollama.OllamaToolCall, registry *tools.CommandRegistry) (bool, []ollama.OllamaMessage) {
+	includesExclusiveExecutionTool := false
+	var exclusiveToolName string
+	for _, toolCall := range toolCalls {
+		if registry.GetExclusiveExecution(toolCall) {
+			includesExclusiveExecutionTool = true
+			exclusiveToolName = toolCall.Function.Name
+			break
+		}
+	}
+	if includesExclusiveExecutionTool && len(toolCalls) > 1 {
+		return true, commands.BuildExclusiveExecutionRejectionMessages(toolCalls, exclusiveToolName)
+	}
+	return false, []ollama.OllamaMessage{}
 }
 
 type toolJob struct {

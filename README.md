@@ -6,11 +6,12 @@ A Go CLI for asking questions about Kubernetes resources and requesting Kubernet
 
 - Accepts a question or task and an optional namespace (`default` by default).
 - Sends the request and registered tool definitions to Ollama.
-- Lets the model inspect pod/deployment status or request Deployment creation through an allowlisted command registry.
+- Lets the model inspect pod/deployment status, ask the user for missing details through `ask_user`, or request Deployment creation through an allowlisted command registry.
 - Requires a console confirmation before attempting to create a Deployment. The prompt shows the tool name, namespace, and arguments; declining prevents the write.
 - Creates Deployments in the CLI-selected namespace using a name, container image, and replica count from 1 to 5.
 - Returns concise Kubernetes summaries to Ollama and prints its final answer.
-- Executes up to four tool calls concurrently per response, while preserving their original order in the conversation.
+- Executes non-exclusive tool calls concurrently (up to four at a time) while preserving their original order in the conversation. Tools marked exclusive must be called alone; the app rejects a mixed batch before executing any calls and returns a rejection result for each call.
+- Builds the system prompt's exclusive-tool list from command metadata, so the model instructions stay aligned with the registered tools.
 - Cancels in-flight Ollama HTTP and Kubernetes API requests when interrupted with Ctrl+C.
 - Limits the agent to 10 tool-call rounds and applies a two-minute timeout to each Ollama request.
 
@@ -101,7 +102,7 @@ To try the write path, use a local development cluster and an existing namespace
 go run . -namespace default "Create a deployment named web using nginx:1.27 with 2 replicas"
 ```
 
-Review the displayed tool name, namespace, and arguments before approving. Declining prevents the Deployment from being created. The CLI currently handles one request per run; interactive follow-up turns for clarification are not implemented yet.
+Review the displayed tool name, namespace, and arguments before approving. Declining prevents the Deployment from being created. If required details are missing, the model can call `ask_user`; the CLI reads your reply and continues the same tool-call conversation. The CLI exits after its final response and does not provide an open-ended chat session.
 
 Run the package build/tests with:
 
@@ -124,11 +125,14 @@ Tool definitions and dispatch are built from an ordered command registry. To add
 
 ## Current limitations and follow-up
 
-- The model's instructions do not yet explicitly require asking for missing Deployment details rather than guessing.
+- There are no behavioral tests yet. Add focused coverage for `ask_user`, dynamic prompt construction, exclusive-batch rejection (including one matching result per call), and ensuring no tool is dispatched for a rejected batch.
+- A lone exclusive tool currently runs through a one-worker pool. A direct serial execution path could make the policy clearer.
+- `GetExclusiveExecution` and `Dispatch` both search the registry by name; consider extracting a shared lookup helper.
+- Deployment approval also reads from the shared console input. Decide whether approval-bearing tools should be exclusive when multiple interactive tools are requested together.
+- Console input uses `bufio.Scanner`; a blocked `Scan` is not interrupted immediately by context cancellation or Ctrl+C.
 - Deployment summaries currently include match-label selectors only; selector expressions and deployment conditions are not populated.
-- The test suite needs focused unit tests for input validation, Kubernetes summaries, command dispatch, serialization, and cancellation/concurrency behavior.
-- End-to-end verification is still needed for multi-tool rounds and cancellation while Ollama or Kubernetes requests are in flight.
+- End-to-end verification is still needed for clarification followed by Deployment approval/creation, multi-tool rounds, cancellation, timeout behavior, and tool errors.
 
-Prioritize interactive clarification and focused behavioral/end-to-end checks for tool execution, approval, cancellation, timeout behavior, and the Deployment write path before expanding the tool set.
+Prioritize focused behavioral/end-to-end checks and the input-cancellation/interactive-tool policy before expanding the tool set.
 
 See [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) for development decisions, learning preferences, and the current roadmap.

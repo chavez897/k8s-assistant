@@ -48,3 +48,22 @@ func (commandRegistry *CommandRegistry) Dispatch(ctx context.Context, namespace 
 	}
 	return ollama.OllamaMessage{}, fmt.Errorf("unknown tool call: %s", toolCall.Function.Name)
 }
+
+func (commandRegistry *CommandRegistry) GetExclusiveExecution(toolCall ollama.OllamaToolCall) bool {
+	for _, command := range commandRegistry.commands {
+		if command.Name() == commands.ToolName(toolCall.Function.Name) {
+			return command.ExclusiveExecution()
+		}
+	}
+	return false
+}
+
+func (commandRegistry *CommandRegistry) ExclusiveToolNames() []string {
+	var names []string
+	for _, command := range commandRegistry.commands {
+		if command.ExclusiveExecution() {
+			names = append(names, string(command.Name()))
+		}
+	}
+	return names
+}

@@ -8,9 +8,11 @@ Use this document to continue the project and Go-learning sessions.
 - Use the user's kubeconfig/current context and focus on one namespace per invocation.
 - Use Ollama locally (`gemma4:e2b` at `http://localhost:11434`) for the initial AI runtime.
 - The model may request only explicitly registered tools. It cannot run shell commands. Read tools list pods and deployments; the `create_deployment` write tool can create a Deployment in the CLI-selected namespace after the user approves the displayed tool name, namespace, and arguments.
+- The `ask_user` tool collects missing task details through the shared console input. The assistant can continue after that tool result within the same invocation; it is not an open-ended chat session.
+- Commands declare whether they require exclusive execution. The registry supplies the exclusive tool names to the system prompt, and the app enforces the rule before starting workers: if an exclusive tool is mixed with other calls, none execute and the model receives one rejection result per call.
 - Deployment creation uses a name, container image, and 1–5 replicas. The image is run in the cluster, so review the approval prompt and use the write tool only where these changes are acceptable.
 - Send concise resource summaries rather than complete Kubernetes API objects.
-- The CLI currently processes one initial request and exits after the assistant's final response. Interactive follow-up and clarification in the same run are a planned feature, not yet implemented.
+- The CLI accepts one initial request and exits after the assistant's final response. `ask_user` clarification turns are supported inside that request's tool-call loop.
 - The user is new to Go and experienced with Java/Spring. Teach incrementally with small tasks, using Java comparisons when useful. Let the user implement first; provide code only when requested. Review correctness, idiomatic Go, readability, error handling, and relevant practices at the user's current level.
 - For terminal steps, explain and provide commands for the user to run; do not run commands on the user's behalf.
 - The user knows Kubernetes; keep cluster setup guidance concise and assume familiarity unless asked.
@@ -20,8 +22,11 @@ Use this document to continue the project and Go-learning sessions.
 - Go module: `k8s-assistant`; module version in `go.mod` is Go 1.27.3.
 - `main.go` calls `internal/app.Run()` and reports errors to stderr with a non-zero exit status.
 - The CLI accepts `-namespace` (default `default`) and a natural-language request. It trims and validates both inputs.
-- `internal/app` builds the initial Ollama request and handles repeated tool-call rounds. The Kubernetes client is initialized lazily when the model first requests a tool and reused across rounds.
+- `internal/app` builds the initial Ollama request and handles repeated tool-call rounds. The Kubernetes client is initialized lazily on the first Kubernetes operation and reused; `ask_user` does not initialize Kubernetes.
 - Each round can execute up to four tool calls concurrently using a worker pool. Results are stored by original call index and appended to the Ollama conversation in request order. Tool failures are returned as errors.
+- Before dispatch, the app checks each call's `ExclusiveExecution` metadata. A batch that combines an exclusive tool with any other call is rejected in full before workers start; a tool-result message with the matching call ID and name is returned for every call in that rejected batch. A lone exclusive call currently runs through the one-worker pool.
+- `ask_user` is an exclusive tool. It reads a focused clarification question from the model through the shared `console.Input`, then returns the user's response as a tool message so the model can continue the same task.
+- The system prompt is composed with the registry's exclusive-tool names, avoiding a separate hard-coded list for the exclusive-call rule. Runtime validation remains authoritative if the model ignores that instruction.
 - The `create_deployment` command is wrapped in an approval decorator. The console approver displays the proposed tool name, namespace, and arguments; declining returns a tool result indicating that the user declined.
 - The agent loop stops with an error if it exceeds 10 tool-call rounds.
 - Ctrl+C cancels the shared context. That context is passed to Ollama HTTP requests and Kubernetes API calls.
@@ -56,15 +61,17 @@ The namespace flag is optional. The CLI joins multiple question arguments with s
 
 ## Suggested roadmap
 
-1. Add an interactive conversation loop so the user can answer clarification questions in the same CLI run; update the model instructions to ask for missing Deployment details rather than guess.
-2. Add focused behavioral tests, starting with command definitions/dispatch, approval behavior, and tool-message serialization; then cover input validation and Kubernetes summary mapping.
-3. Complete deployment summaries by populating conditions and representing selectors including match expressions.
-4. Exercise end-to-end flows with Ollama and a local Kubernetes cluster, including cancellation, unknown tool names, one and multiple tools per round, timeout behavior, tool errors, approval/decline, and the Deployment-creation path.
-5. After reliability and safety behavior are covered, expand the available tools through the command registry.
+1. Add behavioral tests for command definitions and dispatch, `ask_user` input/result handling, dynamic exclusive-tool prompt construction, and exclusive-batch rejection. Verify every rejected call gets a correlated result and that no command executes.
+2. Consider a direct serial path for a lone exclusive call and a shared registry lookup helper for dispatch and exclusivity checks.
+3. Decide whether approval-bearing commands also need an exclusive policy, and improve cancellation behavior for blocked console input.
+4. Complete deployment summaries by populating conditions and representing selectors including match expressions.
+5. Exercise end-to-end flows with Ollama and a local Kubernetes cluster, including clarification, approval/decline, tool errors, multi-tool rounds, timeout, and cancellation.
+6. After reliability and safety behavior are covered, expand the available tools through the command registry.
 
 ## Local safety notes
 
 - Grant the kubeconfig identity only the permissions needed for the selected namespace, including `create` on deployments if enabling the write tool.
 - The model is not allowed to perform arbitrary commands. Deployment creation is available only through the explicit allowlisted tool and requires user confirmation.
+- The model is instructed to call exclusive tools alone, but the app enforces this policy before dispatch; rejected mixed batches execute no calls.
 - Keep Ollama bound to localhost unless there is a deliberate, secured reason to expose it.
 - Avoid passing secrets or unnecessary metadata to the model. Review the requested image and resource impact when using the Deployment-creation capability.

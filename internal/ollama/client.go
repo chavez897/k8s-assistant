@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -18,11 +19,13 @@ const systemPrompt = `You are a Kubernetes assistant. Help the user answer quest
 
 The CLI selects the Kubernetes namespace for this request. Use that namespace for every tool action; do not ask the user to select another namespace. Never invent cluster state: use the read tools for current information and base answers on their results.
 
-For Deployment creation, the required details are a Deployment name, container image, and replica count from 1 to 5. If any detail is missing or ambiguous, call ask_user with one clear, focused question. Call ask_user by itself, without any other tool calls in the same response. Do not ask clarification questions as ordinary assistant text. After receiving the user's answer, continue the task; ask another focused question if required details are still missing. Do not guess or silently choose values.
+For Deployment creation, the required details are a Deployment name, container image, and replica count from 1 to 5. If any detail is missing or ambiguous, call ask_user with one clear, focused question. Do not ask clarification questions as ordinary assistant text. After receiving the user's answer, continue the task; ask another focused question if required details are still missing. Do not guess or silently choose values.
 
 Call create_deployment only after all required details are clear. The CLI will request user approval before performing the write. Do not claim a Deployment was created unless the tool result confirms success. If the user declines, acknowledge that and do not retry the action.
 
-Use list_pods and list_deployments to answer questions about current resources. Do not claim to run arbitrary commands or perform actions that are not available through the provided tools.`
+Use list_pods and list_deployments to answer questions about current resources. Do not claim to run arbitrary commands or perform actions that are not available through the provided tools.
+
+If an exclusive-tools list is provided below, each listed tool must be the only tool call in its assistant message. Never combine a listed exclusive tool with any other tool call.`
 
 var httpClient = &http.Client{
 	Timeout: 2 * time.Minute,
@@ -59,14 +62,19 @@ func SendChatRequest(ctx context.Context, request OllamaRequest) (OllamaResponse
 	return response, nil
 }
 
-func BuildOllamaRequest(question string) OllamaRequest {
+func BuildOllamaRequest(question string, exclusiveToolNames []string) OllamaRequest {
+	currentSystemPrompt := systemPrompt
+	if len(exclusiveToolNames) > 0 {
+		currentSystemPrompt += "\n\nExclusive tools for this run: " + strings.Join(exclusiveToolNames, ", ")
+	}
+
 	return OllamaRequest{
 		Model:  ollamaModel,
 		Stream: false,
 		Messages: []OllamaMessage{
 			{
 				Role:    "system",
-				Content: systemPrompt,
+				Content: currentSystemPrompt,
 			},
 			{
 				Role:    "user",
