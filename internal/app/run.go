@@ -39,7 +39,7 @@ func Run() error {
 	if err != nil {
 		return fmt.Errorf("could not execute agent loop: %w", err)
 	}
-	fmt.Printf("Ollama Response: %s\n", response.Message.Content)
+	fmt.Printf("Assistant: %s\n", response.Message.Content)
 	return nil
 }
 

@@ -22,7 +22,7 @@ func (input *Input) ReadLine(prompt string) (string, error) {
 	input.mutex.Lock()
 	defer input.mutex.Unlock()
 
-	fmt.Print(prompt)
+	fmt.Printf("Assistant: : %s\n", prompt)
 	if !input.scanner.Scan() {
 		if input.scanner.Err() != nil {
 			return "", input.scanner.Err()
