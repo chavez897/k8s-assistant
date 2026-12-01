@@ -1,4 +1,4 @@
-package commands
+package interactive
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"k8s-assistant/internal/console"
 	"k8s-assistant/internal/ollama"
+	"k8s-assistant/internal/tools/commands"
 	"strings"
 )
 
@@ -19,8 +20,8 @@ func NewAskUser(input *console.Input) AskUserCommand {
 	}
 }
 
-func (AskUserCommand) Name() ToolName {
-	return ToolNameAskUser
+func (AskUserCommand) Name() commands.ToolName {
+	return commands.ToolNameAskUser
 }
 
 func (AskUserCommand) ExclusiveExecution() bool {

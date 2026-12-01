@@ -7,6 +7,8 @@ import (
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/tools/commands"
 	"k8s-assistant/internal/tools/commands/files"
+	"k8s-assistant/internal/tools/commands/interactive"
+	k8s2 "k8s-assistant/internal/tools/commands/k8s"
 	"k8s-assistant/internal/tools/decorators"
 
 	"k8s-assistant/internal/ollama"
@@ -20,13 +22,13 @@ func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *Comma
 	var approver = decorators.NewConsoleApprover(input)
 	return &CommandRegistry{
 		commands: []commands.Command{
-			commands.NewAskUser(input),
+			interactive.NewAskUser(input),
 			decorators.NewTimerDecorator(files.NewCreateFileCommand()),
-			decorators.NewTimerDecorator(commands.NewListPodsCommand(kubernetes)),
-			decorators.NewTimerDecorator(commands.NewListDeploymentsCommand(kubernetes)),
+			decorators.NewTimerDecorator(k8s2.NewListPodsCommand(kubernetes)),
+			decorators.NewTimerDecorator(k8s2.NewListDeploymentsCommand(kubernetes)),
 			decorators.NewApprovalDecorator(
 				decorators.NewTimerDecorator(
-					commands.NewCreateDeploymentCommand(kubernetes),
+					k8s2.NewCreateDeploymentCommand(kubernetes),
 				),
 				approver.Confirm,
 			),

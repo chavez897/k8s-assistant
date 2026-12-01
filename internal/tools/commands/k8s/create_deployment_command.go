@@ -1,4 +1,4 @@
-package commands
+package k8s
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
+	"k8s-assistant/internal/tools/commands"
 	"strings"
 )
 
@@ -17,8 +18,8 @@ func NewCreateDeploymentCommand(kubernetes *k8s.LazyClient) CreateDeploymentComm
 	return CreateDeploymentCommand{kubernetes: kubernetes}
 }
 
-func (CreateDeploymentCommand) Name() ToolName {
-	return ToolNameCreateDeployment
+func (CreateDeploymentCommand) Name() commands.ToolName {
+	return commands.ToolNameCreateDeployment
 }
 
 func (CreateDeploymentCommand) ExclusiveExecution() bool {
@@ -64,7 +65,7 @@ func (command CreateDeploymentCommand) Execute(ctx context.Context, namespace st
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not create Kubernetes deployment: %w", err)
 	}
-	return newToolMessage(namespace, "deployments", toolCall.Id, ToolNameCreateDeployment, deploymentInfo)
+	return commands.NewToolMessage(namespace, "deployments", toolCall.Id, commands.ToolNameCreateDeployment, deploymentInfo)
 }
 
 func parseCreateDeploymentArguments(args map[string]any) (k8s.CreateDeploymentRequest, error) {

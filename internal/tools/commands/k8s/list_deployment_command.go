@@ -1,9 +1,10 @@
-package commands
+package k8s
 
 import (
 	"context"
 	"fmt"
 	"k8s-assistant/internal/k8s"
+	"k8s-assistant/internal/tools/commands"
 
 	"k8s-assistant/internal/ollama"
 )
@@ -16,8 +17,8 @@ func NewListDeploymentsCommand(kubernetes *k8s.LazyClient) ListDeploymentsComman
 	return ListDeploymentsCommand{kubernetes: kubernetes}
 }
 
-func (ListDeploymentsCommand) Name() ToolName {
-	return ToolNameListDeployments
+func (ListDeploymentsCommand) Name() commands.ToolName {
+	return commands.ToolNameListDeployments
 }
 
 func (ListDeploymentsCommand) ExclusiveExecution() bool {
@@ -45,5 +46,5 @@ func (command ListDeploymentsCommand) Execute(ctx context.Context, namespace str
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not get Kubernetes deployments: %w", err)
 	}
-	return newToolMessage(namespace, "deployments", toolCall.Id, ToolNameListDeployments, deployments)
+	return commands.NewToolMessage(namespace, "deployments", toolCall.Id, commands.ToolNameListDeployments, deployments)
 }

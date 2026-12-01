@@ -1,10 +1,11 @@
-package commands
+package k8s
 
 import (
 	"context"
 	"fmt"
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/ollama"
+	"k8s-assistant/internal/tools/commands"
 )
 
 type ListPodsCommand struct {
@@ -19,8 +20,8 @@ func (ListPodsCommand) ExclusiveExecution() bool {
 	return false
 }
 
-func (command ListPodsCommand) Name() ToolName {
-	return ToolNameListPods
+func (command ListPodsCommand) Name() commands.ToolName {
+	return commands.ToolNameListPods
 }
 
 func (command ListPodsCommand) Definition() ollama.Tools {
@@ -44,5 +45,5 @@ func (command ListPodsCommand) Execute(ctx context.Context, namespace string,
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not get Kubernetes pods: %w", err)
 	}
-	return newToolMessage(namespace, "pods", toolCall.Id, ToolNameListPods, pods)
+	return commands.NewToolMessage(namespace, "pods", toolCall.Id, commands.ToolNameListPods, pods)
 }
