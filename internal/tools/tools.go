@@ -6,6 +6,7 @@ import (
 	"k8s-assistant/internal/console"
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/tools/commands"
+	"k8s-assistant/internal/tools/commands/files"
 	"k8s-assistant/internal/tools/decorators"
 
 	"k8s-assistant/internal/ollama"
@@ -20,6 +21,7 @@ func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *Comma
 	return &CommandRegistry{
 		commands: []commands.Command{
 			commands.NewAskUser(input),
+			decorators.NewTimerDecorator(files.NewCreateFileCommand()),
 			decorators.NewTimerDecorator(commands.NewListPodsCommand(kubernetes)),
 			decorators.NewTimerDecorator(commands.NewListDeploymentsCommand(kubernetes)),
 			decorators.NewApprovalDecorator(
