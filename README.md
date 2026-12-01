@@ -1,21 +1,22 @@
 # Kubernetes Assistant
 
-A Go CLI for asking questions about Kubernetes resources and requesting Kubernetes tasks in natural language. It uses the current kubeconfig context and a local Ollama model. The assistant can inspect pod and deployment status and, with explicit user approval, create a Deployment in the selected namespace.
+A Go CLI for asking questions about Kubernetes resources and requesting supported tasks in natural language. It uses the current kubeconfig context and a local Ollama model. The assistant can inspect pod and deployment status, create a Deployment in the selected namespace with user approval, and create new files under its current working directory.
 
 ## What it does
 
 - Accepts a question or task and an optional namespace (`default` by default).
 - Sends the request and registered tool definitions to Ollama.
-- Lets the model inspect pod/deployment status, ask the user for missing details through `ask_user`, or request Deployment creation through an allowlisted command registry.
+- Lets the model inspect pod/deployment status, ask the user for missing details through `ask_user`, request Deployment creation, or create a file through an allowlisted command registry.
 - Requires a console confirmation before attempting to create a Deployment. The prompt shows the tool name, namespace, and arguments; declining prevents the write.
 - Creates Deployments in the CLI-selected namespace using a name, container image, and replica count from 1 to 5.
+- Creates new files under the process working directory using relative paths, refuses to overwrite existing files, and requires parent directories to already exist.
 - Returns concise Kubernetes summaries to Ollama and prints its final answer.
-- Executes non-exclusive tool calls concurrently (up to four at a time) while preserving their original order in the conversation. Tools marked exclusive must be called alone; the app rejects a mixed batch before executing any calls and returns a rejection result for each call.
+- Executes non-exclusive tool calls concurrently (up to four at a time) while preserving their original order in the conversation. `ask_user` and `create_file` are exclusive and must be called alone; the app rejects mixed batches before executing any calls and returns a rejection result for each call.
 - Builds the system prompt's exclusive-tool list from command metadata, so the model instructions stay aligned with the registered tools.
 - Cancels in-flight Ollama HTTP and Kubernetes API requests when interrupted with Ctrl+C.
 - Limits the agent to 10 tool-call rounds and applies a two-minute timeout to each Ollama request.
 
-The model cannot execute shell commands; its Kubernetes actions are limited to the registered tools. Creating a Deployment runs the specified container image in the cluster and can consume resources. Review the confirmation details, use this capability only with a cluster where such writes are acceptable, and grant the kubeconfig identity only the permissions needed. Keep Ollama local and private.
+The model cannot execute shell commands; its actions are limited to the registered tools. Creating a Deployment runs the specified container image in the cluster and can consume resources. Review the confirmation details, use this capability only with a cluster where such writes are acceptable, and grant the kubeconfig identity only the permissions needed. File creation is confined to the process working directory and does not overwrite existing files, but intentionally has no approval prompt. Run the assistant from a trusted project directory and request file creation only when intended. Keep Ollama local and private.
 
 ## Requirements
 
@@ -104,6 +105,14 @@ go run . -namespace default "Create a deployment named web using nginx:1.27 with
 
 Review the displayed tool name, namespace, and arguments before approving. Declining prevents the Deployment from being created. If required details are missing, the model can call `ask_user`; the CLI reads your reply and continues the same tool-call conversation. The CLI exits after its final response and does not provide an open-ended chat session.
 
+To create a new file, for example:
+
+```sh
+go run . "Create a file named notes.txt containing a short project note"
+```
+
+The path is relative to the process working directory. Existing files are not overwritten, and parent directories must already exist. File creation does not require an approval prompt.
+
 Run the package build/tests with:
 
 ```sh
@@ -117,15 +126,17 @@ There are currently no test files, so this command verifies compilation but does
 - `main.go` — CLI entry point and top-level error reporting.
 - `internal/app` — input handling, Ollama conversation/tool-call loop, and bounded concurrent tool execution.
 - `internal/k8s` — kubeconfig-based client and concise pod/deployment status queries.
+- `internal/filesystem` — creates new files within the process working directory without overwriting existing files.
 - `internal/ollama` — Ollama HTTP API client and request/response types.
 - `internal/tools` — tool definitions and allowlisted dispatch.
-- `internal/tools/commands` — command interface and individual pod/deployment commands, including Deployment creation.
+- `internal/tools/commands` — command interface and individual Kubernetes, interactive, and file commands.
 
 Tool definitions and dispatch are built from an ordered command registry. To add a tool, implement the command interface and register the command in `internal/tools`.
 
 ## Current limitations and follow-up
 
 - There are no behavioral tests yet. Add focused coverage for `ask_user`, dynamic prompt construction, exclusive-batch rejection (including one matching result per call), and ensuring no tool is dispatched for a rejected batch.
+- File creation intentionally has no approval prompt for now. Add focused behavioral coverage for path confinement, no-overwrite behavior, and cleanup after write errors.
 - A lone exclusive tool currently runs through a one-worker pool. A direct serial execution path could make the policy clearer.
 - `GetExclusiveExecution` and `Dispatch` both search the registry by name; consider extracting a shared lookup helper.
 - Deployment approval also reads from the shared console input. Decide whether approval-bearing tools should be exclusive when multiple interactive tools are requested together.
