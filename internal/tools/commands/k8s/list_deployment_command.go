@@ -30,7 +30,7 @@ func (command ListDeploymentsCommand) Definition() ollama.Tools {
 		Type: "function",
 		Function: ollama.Function{
 			Name:        string(command.Name()),
-			Description: "Read-only: list deployment status in the namespace selected by the CLI.",
+			Description: "Read the current status of Deployments in the namespace selected by the CLI. Use this for questions about Deployments; this tool does not modify cluster resources.",
 			Parameters: ollama.FunctionParameters{
 				Type:       "object",
 				Properties: map[string]any{},

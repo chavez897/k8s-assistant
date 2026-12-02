@@ -31,21 +31,21 @@ func (command CreateDeploymentCommand) Definition() ollama.Tools {
 		Type: "function",
 		Function: ollama.Function{
 			Name:        string(command.Name()),
-			Description: "Create a new deployment in the namespace selected by the CLI.",
+			Description: "Create a Deployment in the namespace selected by the CLI after all required values are clear. The CLI asks the user to approve the exact action before writing to the cluster.",
 			Parameters: ollama.FunctionParameters{
 				Type: "object",
 				Properties: map[string]any{
 					"name": map[string]any{
 						"type":        "string",
-						"description": "The name of the deployment.",
+						"description": "Name for the new Deployment.",
 					},
 					"image": map[string]any{
 						"type":        "string",
-						"description": "The container image to use for the deployment.",
+						"description": "Container image reference to run in the Deployment.",
 					},
 					"replicas": map[string]any{
 						"type":        "integer",
-						"description": "The number of replicas for the deployment.",
+						"description": "Desired replica count; must be between 1 and 5.",
 						"minimum":     1,
 						"maximum":     5,
 					},

@@ -33,7 +33,7 @@ func (command AskUserCommand) Definition() ollama.Tools {
 		Type: "function",
 		Function: ollama.Function{
 			Name:        string(command.Name()),
-			Description: "When details for a task are not enough or not clear ask user for clarification or details",
+			Description: "Ask the user one concise, focused question when required information for a supported task is missing or ambiguous. This tool must be called alone. The user's reply is returned as the tool result so you can continue the task.",
 			Parameters: ollama.FunctionParameters{
 				Type: "object",
 				Properties: map[string]any{

@@ -29,7 +29,7 @@ func (command ListPodsCommand) Definition() ollama.Tools {
 		Type: "function",
 		Function: ollama.Function{
 			Name:        string(command.Name()),
-			Description: "Read-only: list pod status in the namespace selected by the CLI.",
+			Description: "Read the current status of Pods in the namespace selected by the CLI. Use this for questions about Pods; this tool does not modify cluster resources.",
 			Parameters: ollama.FunctionParameters{
 				Type:       "object",
 				Properties: map[string]any{},

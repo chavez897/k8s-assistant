@@ -31,13 +31,13 @@ func (command CreateFileCommand) Definition() ollama.Tools {
 		Type: "function",
 		Function: ollama.Function{
 			Name:        string(command.Name()),
-			Description: "Create a new file under the project's current working directory only when the user explicitly requests file creation. Use a relative path and never overwrite an existing file. This operation does not require user approval.",
+			Description: "Create a new file only when the user explicitly asks for file creation. The path is relative to the process working directory, existing files are never overwritten, parent directories must already exist, and this operation does not request approval. This tool must be called alone.",
 			Parameters: ollama.FunctionParameters{
 				Type: "object",
 				Properties: map[string]any{
 					"name": map[string]any{
 						"type":        "string",
-						"description": "Relative path of the new file from the project directory. Do not use an absolute path or a path that escapes the project directory. Parent directories must already exist.",
+						"description": "Relative path for the new file beneath the process working directory. Do not use an absolute path or a path that escapes that directory. Parent directories must already exist.",
 					},
 					"content": map[string]any{
 						"type":        "string",

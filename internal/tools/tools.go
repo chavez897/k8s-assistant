@@ -24,6 +24,7 @@ func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *Comma
 		commands: []commands.Command{
 			interactive.NewAskUser(input),
 			decorators.NewTimerDecorator(files.NewCreateFileCommand()),
+			decorators.NewTimerDecorator(files.NewReadFileCommand()),
 			decorators.NewTimerDecorator(k8s2.NewListPodsCommand(kubernetes)),
 			decorators.NewTimerDecorator(k8s2.NewListDeploymentsCommand(kubernetes)),
 			decorators.NewApprovalDecorator(
