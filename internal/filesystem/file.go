@@ -2,8 +2,12 @@ package filesystem
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"os"
 )
+
+const MaxReadFileSize = 64 * 1024
 
 func CreateFile(filename, content string) (resultErr error) {
 	workingDir, err := os.Getwd()
@@ -50,9 +54,20 @@ func ReadFile(filename string) (content string, resultErr error) {
 		resultErr = errors.Join(resultErr, root.Close())
 	}()
 
-	contentBytes, err := root.ReadFile(filename)
+	file, err := root.Open(filename)
 	if err != nil {
 		return "", err
+	}
+	defer func() {
+		resultErr = errors.Join(resultErr, file.Close())
+	}()
+
+	contentBytes, err := io.ReadAll(io.LimitReader(file, MaxReadFileSize+1))
+	if err != nil {
+		return "", err
+	}
+	if len(contentBytes) > MaxReadFileSize {
+		return "", fmt.Errorf("file exceeds maximum read size of %d bytes", MaxReadFileSize)
 	}
 	return string(contentBytes), nil
 }

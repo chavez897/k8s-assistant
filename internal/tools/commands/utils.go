@@ -28,6 +28,15 @@ func NewFileToolMessage(filename, action, toolCallId string, toolName ToolName) 
 	}, nil
 }
 
+func NewFileContentsToolMessage(filename, content, toolCallId string, toolName ToolName) ollama.OllamaMessage {
+	return ollama.OllamaMessage{
+		Role:       "tool",
+		Content:    fmt.Sprintf("Contents of file %q:\n%s", filename, content),
+		ToolName:   string(toolName),
+		ToolCallId: toolCallId,
+	}
+}
+
 func BuildExclusiveExecutionRejectionMessages(toolCalls []ollama.OllamaToolCall, exclusiveTool string) []ollama.OllamaMessage {
 	toolMessages := make([]ollama.OllamaMessage, len(toolCalls))
 	for i, toolCall := range toolCalls {
