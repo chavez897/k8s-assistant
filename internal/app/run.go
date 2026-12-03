@@ -2,8 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"k8s-assistant/internal/console"
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/tools/commands"
@@ -108,12 +110,18 @@ func executeToolCalls(
 			for job := range jobs {
 				toolMessage, err := registry.Dispatch(ctx, k8sNamespace, job.toolCall)
 				if err != nil {
-					toolErrors[job.index] = fmt.Errorf(
-						"could not execute tool %q: %w",
-						job.toolCall.Function.Name,
-						err,
-					)
-					continue
+					if isFatalToolError(ctx, err) {
+						if ctx.Err() != nil {
+							err = ctx.Err()
+						}
+						toolErrors[job.index] = fmt.Errorf(
+							"could not execute tool %q: %w",
+							job.toolCall.Function.Name,
+							err,
+						)
+						continue
+					}
+					toolMessage = commands.BuildErrorToolMessage(job.toolCall.Function.Name, job.toolCall.Id, err)
 				}
 				toolMessages[job.index] = toolMessage
 			}
@@ -127,6 +135,13 @@ func executeToolCalls(
 		}
 	}
 	return toolMessages, nil
+}
+
+func isFatalToolError(ctx context.Context, err error) bool {
+	return ctx.Err() != nil ||
+		errors.Is(err, context.Canceled) ||
+		errors.Is(err, context.DeadlineExceeded) ||
+		errors.Is(err, io.EOF)
 }
 
 func buildInitialOllamaRequest(

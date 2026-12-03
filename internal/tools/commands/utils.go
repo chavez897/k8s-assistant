@@ -50,3 +50,12 @@ func BuildExclusiveExecutionRejectionMessages(toolCalls []ollama.OllamaToolCall,
 	}
 	return toolMessages
 }
+
+func BuildErrorToolMessage(toolName, toolCallId string, err error) ollama.OllamaMessage {
+	return ollama.OllamaMessage{
+		Role:       "tool",
+		Content:    fmt.Sprintf("TOOL FAILED. Error: %s", err.Error()),
+		ToolName:   toolName,
+		ToolCallId: toolCallId,
+	}
+}

@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -133,6 +135,83 @@ func TestExecuteToolCallsPreservesInputOrderForRegularTools(t *testing.T) {
 	}
 	if !strings.Contains(got[0].Content, "first content") || !strings.Contains(got[1].Content, "second content") {
 		t.Fatalf("tool messages are not in input order: %#v", got)
+	}
+}
+
+func TestExecuteToolCallsReturnsRecoverableErrorsAsToolResults(t *testing.T) {
+	dir := t.TempDir()
+	changeWorkingDirectoryForTest(t, dir)
+	if err := os.WriteFile(filepath.Join(dir, "available.txt"), []byte("available content"), 0o600); err != nil {
+		t.Fatalf("os.WriteFile() error = %v", err)
+	}
+	registry := tools.NewCommandRegistry(console.NewConsoleInput(strings.NewReader("")), k8s.NewLazyClient())
+	calls := []ollama.OllamaToolCall{
+		{
+			Id: "read-missing",
+			Function: ollama.OllamaToolCallFunction{
+				Name: "read_file", Arguments: map[string]any{"name": "missing.txt"},
+			},
+		},
+		{
+			Id: "read-available",
+			Function: ollama.OllamaToolCallFunction{
+				Name: "read_file", Arguments: map[string]any{"name": "available.txt"},
+			},
+		},
+	}
+
+	got, err := executeToolCalls(context.Background(), "demo", calls, registry)
+	if err != nil {
+		t.Fatalf("executeToolCalls() error = %v, want recoverable tool error in result", err)
+	}
+	if len(got) != len(calls) {
+		t.Fatalf("got %d results, want %d", len(got), len(calls))
+	}
+	if got[0].Role != "tool" || got[0].ToolName != "read_file" || got[0].ToolCallId != calls[0].Id ||
+		!strings.Contains(got[0].Content, "TOOL FAILED") || !strings.Contains(got[0].Content, "missing.txt") {
+		t.Errorf("failure result = %#v, want correlated error result for first call", got[0])
+	}
+	if got[1].ToolName != "read_file" || got[1].ToolCallId != calls[1].Id ||
+		!strings.Contains(got[1].Content, "available content") {
+		t.Errorf("success result = %#v, want second call's successful result in order", got[1])
+	}
+}
+
+func TestExecuteToolCallsReturnsCancellationAsFatalError(t *testing.T) {
+	registry := tools.NewCommandRegistry(console.NewConsoleInput(strings.NewReader("")), k8s.NewLazyClient())
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	call := ollama.OllamaToolCall{
+		Id: "read-cancelled",
+		Function: ollama.OllamaToolCallFunction{
+			Name: "read_file", Arguments: map[string]any{"name": "unused.txt"},
+		},
+	}
+
+	messages, err := executeToolCalls(ctx, "demo", []ollama.OllamaToolCall{call}, registry)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("executeToolCalls() error = %v, want context.Canceled", err)
+	}
+	if messages != nil {
+		t.Fatalf("executeToolCalls() messages = %#v, want nil for fatal cancellation", messages)
+	}
+}
+
+func TestExecuteToolCallsReturnsInputEOFAsFatalError(t *testing.T) {
+	registry := tools.NewCommandRegistry(console.NewConsoleInput(strings.NewReader("")), k8s.NewLazyClient())
+	call := ollama.OllamaToolCall{
+		Id: "ask-eof",
+		Function: ollama.OllamaToolCallFunction{
+			Name: "ask_user", Arguments: map[string]any{"prompt": "Please clarify"},
+		},
+	}
+
+	messages, err := executeToolCalls(context.Background(), "demo", []ollama.OllamaToolCall{call}, registry)
+	if !errors.Is(err, io.EOF) {
+		t.Fatalf("executeToolCalls() error = %v, want io.EOF", err)
+	}
+	if messages != nil {
+		t.Fatalf("executeToolCalls() messages = %#v, want nil for fatal input EOF", messages)
 	}
 }
 
