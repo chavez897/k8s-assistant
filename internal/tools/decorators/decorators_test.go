@@ -89,6 +89,30 @@ func TestApprovalDecoratorReturnsApprovalErrorWithoutExecuting(t *testing.T) {
 	}
 }
 
+func TestApprovalDecoratorValidatesBeforeAskingForApproval(t *testing.T) {
+	wantErr := errors.New("replacement text is ambiguous")
+	command := &validatingCommand{
+		recordingCommand: &recordingCommand{},
+		validationErr:    wantErr,
+	}
+	var approvalCalled bool
+	decorator := NewApprovalDecorator(command, func(context.Context, string, ollama.OllamaToolCall) (bool, error) {
+		approvalCalled = true
+		return true, nil
+	})
+
+	_, err := decorator.Execute(context.Background(), "demo", decoratorTestCall())
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("Execute() error = %v, want %v", err, wantErr)
+	}
+	if approvalCalled {
+		t.Fatal("approval was requested before validation succeeded")
+	}
+	if command.called {
+		t.Fatal("wrapped command executed after validation failed")
+	}
+}
+
 func TestTimerDecoratorPreservesCommandResultAndError(t *testing.T) {
 	wantMessage := ollama.OllamaMessage{Role: "tool", Content: "executed"}
 	command := &recordingCommand{message: wantMessage, hasMessage: true}
@@ -114,6 +138,15 @@ type recordingCommand struct {
 	message    ollama.OllamaMessage
 	hasMessage bool
 	err        error
+}
+
+type validatingCommand struct {
+	*recordingCommand
+	validationErr error
+}
+
+func (command *validatingCommand) Validate(context.Context, string, ollama.OllamaToolCall) error {
+	return command.validationErr
 }
 
 func (*recordingCommand) Name() commands.ToolName {

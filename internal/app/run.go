@@ -9,6 +9,7 @@ import (
 	"k8s-assistant/internal/console"
 	"k8s-assistant/internal/k8s"
 	"k8s-assistant/internal/tools/commands"
+	"log"
 	"os"
 	"os/signal"
 	"strings"
@@ -119,8 +120,10 @@ func executeToolCalls(
 							job.toolCall.Function.Name,
 							err,
 						)
+						log.Printf("Fatal error executing tool %q: %v", job.toolCall.Function.Name, err)
 						continue
 					}
+					log.Printf("Tool %q failed: %v", job.toolCall.Function.Name, err)
 					toolMessage = commands.BuildErrorToolMessage(job.toolCall.Function.Name, job.toolCall.Id, err)
 				}
 				toolMessages[job.index] = toolMessage

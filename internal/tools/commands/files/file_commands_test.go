@@ -70,6 +70,38 @@ func TestCreateFileCommandValidatesArgumentsAndContext(t *testing.T) {
 	}
 }
 
+func TestModifyFileCommandAppliesReplacementsAndReturnsToolResult(t *testing.T) {
+	dir := t.TempDir()
+	chdirForCommandTest(t, dir)
+	if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("before\n"), 0o600); err != nil {
+		t.Fatalf("os.WriteFile() error = %v", err)
+	}
+
+	call := fileCall(commands.ToolNameModifyFile, map[string]any{
+		"filename": "notes.txt",
+		"replacements": []any{
+			map[string]any{"old_text": "before\n", "new_text": "after\n"},
+		},
+	})
+	got, err := NewModifyFileCommand().Execute(context.Background(), "", call)
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if got.Role != "tool" || got.ToolCallId != call.Id ||
+		got.ToolName != string(commands.ToolNameModifyFile) ||
+		got.Content != "File: notes.txt, Action: modified" {
+		t.Fatalf("Execute() = %#v, want correlated file-modified result", got)
+	}
+
+	content, err := os.ReadFile(filepath.Join(dir, "notes.txt"))
+	if err != nil {
+		t.Fatalf("os.ReadFile() error = %v", err)
+	}
+	if string(content) != "after\n" {
+		t.Fatalf("file content = %q, want %q", content, "after\n")
+	}
+}
+
 func TestReadFileCommandReturnsFileContents(t *testing.T) {
 	dir := t.TempDir()
 	chdirForCommandTest(t, dir)

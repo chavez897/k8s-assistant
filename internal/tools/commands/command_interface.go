@@ -15,6 +15,7 @@ const (
 	ToolNameAskUser          ToolName = "ask_user"
 	ToolNameCreateFile       ToolName = "create_file"
 	ToolNameReadFile         ToolName = "read_file"
+	ToolNameModifyFile       ToolName = "modify_file"
 )
 
 type Command interface {

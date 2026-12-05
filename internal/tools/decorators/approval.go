@@ -20,6 +20,10 @@ type ApprovalDecorator struct {
 	ApprovalFunc
 }
 
+type approvalValidator interface {
+	Validate(context.Context, string, ollama.OllamaToolCall) error
+}
+
 func NewApprovalDecorator(
 	command commands.Command,
 	approvalFunc ApprovalFunc,
@@ -34,6 +38,12 @@ func (a ApprovalDecorator) Execute(
 	namespace string,
 	toolCall ollama.OllamaToolCall,
 ) (ollama.OllamaMessage, error) {
+	if validator, ok := a.Command.(approvalValidator); ok {
+		if err := validator.Validate(ctx, namespace, toolCall); err != nil {
+			return ollama.OllamaMessage{}, fmt.Errorf("could not validate tool call before approval: %w", err)
+		}
+	}
+
 	approved, err := a.ApprovalFunc(ctx, namespace, toolCall)
 	if err != nil {
 		return ollama.OllamaMessage{}, fmt.Errorf("could not request approval: %w", err)

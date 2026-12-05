@@ -232,7 +232,7 @@ func TestBuildInitialOllamaRequestIncludesPromptAndToolDefinitions(t *testing.T)
 	if len(request.Tools) != len(registry.Definitions()) {
 		t.Fatalf("request has %d tool definitions, want %d", len(request.Tools), len(registry.Definitions()))
 	}
-	if !strings.Contains(request.Messages[0].Content, "ask_user, create_file") {
+	if !strings.Contains(request.Messages[0].Content, "ask_user, modify_file, create_file") {
 		t.Fatalf("system prompt does not list exclusive tools: %q", request.Messages[0].Content)
 	}
 }

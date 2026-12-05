@@ -22,6 +22,12 @@ func TestBuildPromptIncludesNamespaceAndQuestion(t *testing.T) {
 	}
 }
 
+func TestSystemPromptPreservesImageNameWhenChangingTag(t *testing.T) {
+	if !strings.Contains(systemPrompt, "existing nginx plus requested tag stable-alpine-perl becomes nginx:stable-alpine-perl") {
+		t.Fatal("system prompt does not explain that an image tag update preserves the existing image name")
+	}
+}
+
 func TestBuildOllamaRequestAddsExclusiveToolNames(t *testing.T) {
 	request := BuildOllamaRequest("test request", []string{"ask_user", "create_file"})
 
