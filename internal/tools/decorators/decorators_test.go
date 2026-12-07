@@ -166,10 +166,6 @@ func (command *recordingCommand) Execute(_ context.Context, namespace string, _ 
 	return ollama.OllamaMessage{Role: "tool", Content: "executed"}, command.err
 }
 
-func (*recordingCommand) ExclusiveExecution() bool {
-	return false
-}
-
 func decoratorTestCall() ollama.OllamaToolCall {
 	return ollama.OllamaToolCall{
 		Id: "call-1",

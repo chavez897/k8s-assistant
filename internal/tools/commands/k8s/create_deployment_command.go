@@ -22,10 +22,6 @@ func (CreateDeploymentCommand) Name() commands.ToolName {
 	return commands.ToolNameCreateDeployment
 }
 
-func (CreateDeploymentCommand) ExclusiveExecution() bool {
-	return false
-}
-
 func (command CreateDeploymentCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",

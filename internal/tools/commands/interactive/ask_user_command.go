@@ -24,10 +24,6 @@ func (AskUserCommand) Name() commands.ToolName {
 	return commands.ToolNameAskUser
 }
 
-func (AskUserCommand) ExclusiveExecution() bool {
-	return true
-}
-
 func (command AskUserCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",

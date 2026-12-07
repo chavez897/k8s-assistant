@@ -22,10 +22,6 @@ func (ReadFileCommand) Name() commands.ToolName {
 	return commands.ToolNameReadFile
 }
 
-func (ReadFileCommand) ExclusiveExecution() bool {
-	return false
-}
-
 func (command ReadFileCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",

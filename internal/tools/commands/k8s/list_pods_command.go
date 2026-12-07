@@ -16,10 +16,6 @@ func NewListPodsCommand(kubernetes *k8s.LazyClient) ListPodsCommand {
 	return ListPodsCommand{kubernetes: kubernetes}
 }
 
-func (ListPodsCommand) ExclusiveExecution() bool {
-	return false
-}
-
 func (command ListPodsCommand) Name() commands.ToolName {
 	return commands.ToolNameListPods
 }

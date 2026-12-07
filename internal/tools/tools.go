@@ -15,24 +15,43 @@ import (
 )
 
 type CommandRegistry struct {
-	commands []commands.Command
+	commands []registeredCommand
+}
+
+type registeredCommand struct {
+	command            commands.Command
+	exclusiveExecution bool
 }
 
 func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *CommandRegistry {
 	var approver = decorators.NewConsoleApprover(input)
 	return &CommandRegistry{
-		commands: []commands.Command{
-			interactive.NewAskUser(input),
-			decorators.NewTimerDecorator(files.NewCreateFileCommand()),
-			decorators.NewTimerDecorator(files.NewReadFileCommand()),
-			decorators.NewTimerDecorator(k8s2.NewListPodsCommand(kubernetes)),
-			decorators.NewTimerDecorator(k8s2.NewListDeploymentsCommand(kubernetes)),
-			decorators.NewApprovalDecorator(
-				decorators.NewTimerDecorator(
-					k8s2.NewCreateDeploymentCommand(kubernetes),
-				),
-				approver.Confirm,
-			),
+		commands: []registeredCommand{
+			{
+				command:            interactive.NewAskUser(input),
+				exclusiveExecution: true,
+			},
+			{
+				command:            decorators.NewTimerDecorator(files.NewCreateFileCommand()),
+				exclusiveExecution: true,
+			},
+			{
+				command:            decorators.NewTimerDecorator(files.NewReadFileCommand()),
+				exclusiveExecution: false,
+			},
+			{
+				command:            decorators.NewTimerDecorator(k8s2.NewListPodsCommand(kubernetes)),
+				exclusiveExecution: false,
+			},
+			{
+				command:            decorators.NewTimerDecorator(k8s2.NewListDeploymentsCommand(kubernetes)),
+				exclusiveExecution: false,
+			},
+			{
+				command: decorators.NewApprovalDecorator(
+					decorators.NewTimerDecorator(k8s2.NewCreateDeploymentCommand(kubernetes)), approver.Confirm),
+				exclusiveExecution: false,
+			},
 		},
 	}
 }
@@ -40,15 +59,15 @@ func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *Comma
 func (commandRegistry *CommandRegistry) Definitions() []ollama.Tools {
 	definitions := make([]ollama.Tools, 0, len(commandRegistry.commands))
 	for _, command := range commandRegistry.commands {
-		definitions = append(definitions, command.Definition())
+		definitions = append(definitions, command.command.Definition())
 	}
 	return definitions
 }
 
 func (commandRegistry *CommandRegistry) Dispatch(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error) {
 	for _, command := range commandRegistry.commands {
-		if command.Name() == commands.ToolName(toolCall.Function.Name) {
-			return command.Execute(ctx, namespace, toolCall)
+		if command.command.Name() == commands.ToolName(toolCall.Function.Name) {
+			return command.command.Execute(ctx, namespace, toolCall)
 		}
 	}
 	return ollama.OllamaMessage{}, fmt.Errorf("unknown tool call: %s", toolCall.Function.Name)
@@ -56,8 +75,8 @@ func (commandRegistry *CommandRegistry) Dispatch(ctx context.Context, namespace 
 
 func (commandRegistry *CommandRegistry) GetExclusiveExecution(toolCall ollama.OllamaToolCall) bool {
 	for _, command := range commandRegistry.commands {
-		if command.Name() == commands.ToolName(toolCall.Function.Name) {
-			return command.ExclusiveExecution()
+		if command.command.Name() == commands.ToolName(toolCall.Function.Name) {
+			return command.exclusiveExecution
 		}
 	}
 	return false
@@ -66,8 +85,8 @@ func (commandRegistry *CommandRegistry) GetExclusiveExecution(toolCall ollama.Ol
 func (commandRegistry *CommandRegistry) ExclusiveToolNames() []string {
 	var names []string
 	for _, command := range commandRegistry.commands {
-		if command.ExclusiveExecution() {
-			names = append(names, string(command.Name()))
+		if command.exclusiveExecution {
+			names = append(names, string(command.command.Name()))
 		}
 	}
 	return names

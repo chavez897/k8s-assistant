@@ -22,10 +22,6 @@ func (CreateFileCommand) Name() commands.ToolName {
 	return commands.ToolNameCreateFile
 }
 
-func (CreateFileCommand) ExclusiveExecution() bool {
-	return true
-}
-
 func (command CreateFileCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",

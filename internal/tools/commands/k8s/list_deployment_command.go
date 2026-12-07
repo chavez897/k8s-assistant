@@ -21,10 +21,6 @@ func (ListDeploymentsCommand) Name() commands.ToolName {
 	return commands.ToolNameListDeployments
 }
 
-func (ListDeploymentsCommand) ExclusiveExecution() bool {
-	return false
-}
-
 func (command ListDeploymentsCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",

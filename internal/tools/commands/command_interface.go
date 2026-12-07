@@ -21,5 +21,4 @@ type Command interface {
 	Name() ToolName
 	Definition() ollama.Tools
 	Execute(ctx context.Context, namespace string, toolCall ollama.OllamaToolCall) (ollama.OllamaMessage, error)
-	ExclusiveExecution() bool
 }
