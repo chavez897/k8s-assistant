@@ -14,17 +14,17 @@ func TestRegistryDefinitionsAndExclusiveNames(t *testing.T) {
 	registry := NewCommandRegistry(console.NewConsoleInput(strings.NewReader("")), k8s.NewLazyClient())
 
 	definitions := registry.Definitions()
-	if len(definitions) != 7 {
-		t.Fatalf("got %d definitions, want 7", len(definitions))
+	if len(definitions) != 6 {
+		t.Fatalf("got %d definitions, want 6", len(definitions))
 	}
-	wantNames := []string{"ask_user", "modify_file", "create_file", "read_file", "list_pods", "list_deployments", "create_deployment"}
+	wantNames := []string{"ask_user", "create_file", "read_file", "list_pods", "list_deployments", "create_deployment"}
 	for i, want := range wantNames {
 		if definitions[i].Function.Name != want {
 			t.Errorf("definition %d name = %q, want %q", i, definitions[i].Function.Name, want)
 		}
 	}
 
-	if got, want := registry.ExclusiveToolNames(), []string{"ask_user", "modify_file", "create_file"}; !equalStrings(got, want) {
+	if got, want := registry.ExclusiveToolNames(), []string{"ask_user", "create_file"}; !equalStrings(got, want) {
 		t.Fatalf("ExclusiveToolNames() = %v, want %v", got, want)
 	}
 }
@@ -32,7 +32,7 @@ func TestRegistryDefinitionsAndExclusiveNames(t *testing.T) {
 func TestRegistryReportsToolExecutionExclusivity(t *testing.T) {
 	registry := NewCommandRegistry(console.NewConsoleInput(strings.NewReader("")), k8s.NewLazyClient())
 	for name, want := range map[string]bool{
-		"ask_user": true, "modify_file": true, "create_file": true, "read_file": false,
+		"ask_user": true, "create_file": true, "read_file": false,
 		"list_pods": false, "list_deployments": false, "create_deployment": false,
 		"not_registered": false,
 	} {

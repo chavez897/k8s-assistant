@@ -1,23 +1,22 @@
 # Kubernetes Assistant
 
-A Go CLI for asking questions about Kubernetes resources and requesting supported tasks in natural language. It uses the current kubeconfig context and a local Ollama model. The assistant can inspect pod and deployment status, create a Deployment in the selected namespace with user approval, and create or modify files under its current working directory.
+A Go CLI for asking questions about Kubernetes resources and requesting supported tasks in natural language. It uses the current kubeconfig context and a local Ollama model. The assistant can inspect pod and deployment status, create a Deployment in the selected namespace with user approval, and create or read files under its current working directory.
 
 ## What it does
 
 - Accepts a question or task and an optional namespace (`default` by default).
 - Sends the request and registered tool definitions to Ollama.
-- Lets the model inspect pod/deployment status, ask the user for missing details through `ask_user`, request Deployment creation, or create and modify files through an allowlisted command registry.
+- Lets the model inspect pod/deployment status, ask the user for missing details through `ask_user`, request Deployment creation, or create and read files through an allowlisted command registry.
 - Requires a console confirmation before attempting to create a Deployment. The prompt shows the tool name, namespace, and arguments; declining prevents the write.
 - Creates Deployments in the CLI-selected namespace using a name, container image, and replica count from 1 to 5.
 - Creates new files under the process working directory using relative paths, refuses to overwrite existing files, and requires parent directories to already exist.
-- Modifies existing files using ordered exact-text replacements. Each `old_text` must match exactly once; the CLI validates replacements and asks for approval before writing.
 - Returns concise Kubernetes summaries to Ollama and prints its final answer.
-- Executes non-exclusive tool calls concurrently (up to four at a time) while preserving their original order in the conversation. `ask_user`, `create_file`, and `modify_file` are exclusive and must be called alone; the app rejects mixed batches before executing any calls and returns a rejection result for each call.
+- Executes non-exclusive tool calls concurrently (up to four at a time) while preserving their original order in the conversation. `ask_user` and `create_file` are exclusive and must be called alone; the app rejects mixed batches before executing any calls and returns a rejection result for each call.
 - Builds the system prompt's exclusive-tool list from command metadata, so the model instructions stay aligned with the registered tools.
 - Cancels in-flight Ollama HTTP and Kubernetes API requests when interrupted with Ctrl+C.
 - Limits the agent to 10 tool-call rounds and applies a two-minute timeout to each Ollama request.
 
-The model cannot execute shell commands; its actions are limited to the registered tools. Creating a Deployment runs the specified container image in the cluster and can consume resources. Review the confirmation details, use this capability only with a cluster where such writes are acceptable, and grant the kubeconfig identity only the permissions needed. File creation and modification are confined to the process working directory. File creation intentionally has no approval prompt; modifications require approval. Run the assistant from a trusted project directory and request file changes only when intended. Keep Ollama local and private.
+The model cannot execute shell commands; its actions are limited to the registered tools. Creating a Deployment runs the specified container image in the cluster and can consume resources. Review the confirmation details, use this capability only with a cluster where such writes are acceptable, and grant the kubeconfig identity only the permissions needed. File creation is confined to the process working directory and intentionally has no approval prompt. Run the assistant from a trusted project directory and request file creation only when intended. Keep Ollama local and private.
 
 ## Requirements
 
