@@ -7,8 +7,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func (c *Client) GetPods(ctx context.Context, namespace string) ([]PodInfo, error) {
-	pods, err := c.clientSet.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{})
+func (k8sClient *Client) GetPods(ctx context.Context, namespace string) ([]PodInfo, error) {
+	pods, err := k8sClient.clientSet.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("could not list Kubernetes pods: %w", err)
 	}

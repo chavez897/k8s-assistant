@@ -43,6 +43,14 @@ func (lazyClient *LazyClient) GetDeployments(ctx context.Context, namespace stri
 	return client.GetDeployments(ctx, namespace)
 }
 
+func (lazyClient *LazyClient) GetEvents(ctx context.Context, namespace string) ([]EventInfo, error) {
+	client, err := lazyClient.getClient()
+	if err != nil {
+		return nil, err
+	}
+	return client.GetEvents(ctx, namespace)
+}
+
 func (lazyClient *LazyClient) CreateDeployment(ctx context.Context, namespace string, request CreateDeploymentRequest) (DeploymentInfo, error) {
 	client, err := lazyClient.getClient()
 	if err != nil {

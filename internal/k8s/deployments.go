@@ -9,8 +9,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func (c *Client) GetDeployments(ctx context.Context, namespace string) ([]DeploymentInfo, error) {
-	deployments, err := c.clientSet.AppsV1().Deployments(namespace).List(ctx, metav1.ListOptions{})
+func (k8sClient *Client) GetDeployments(ctx context.Context, namespace string) ([]DeploymentInfo, error) {
+	deployments, err := k8sClient.clientSet.AppsV1().Deployments(namespace).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("could not list Kubernetes deployments: %w", err)
 	}
@@ -29,9 +29,9 @@ func getContainerImages(containers []corev1.Container) []string {
 	return images
 }
 
-func (c *Client) CreateDeployment(ctx context.Context, namespace string, request CreateDeploymentRequest) (DeploymentInfo, error) {
+func (k8sClient *Client) CreateDeployment(ctx context.Context, namespace string, request CreateDeploymentRequest) (DeploymentInfo, error) {
 	deploymentSpec := buildDeploymentSpec(request)
-	deployment, err := c.clientSet.AppsV1().Deployments(namespace).Create(ctx, &deploymentSpec, metav1.CreateOptions{})
+	deployment, err := k8sClient.clientSet.AppsV1().Deployments(namespace).Create(ctx, &deploymentSpec, metav1.CreateOptions{})
 	if err != nil {
 		return DeploymentInfo{}, fmt.Errorf("error creating the deployment: %w", err)
 	}

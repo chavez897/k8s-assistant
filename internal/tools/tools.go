@@ -8,7 +8,7 @@ import (
 	"k8s-assistant/internal/tools/commands"
 	"k8s-assistant/internal/tools/commands/files"
 	"k8s-assistant/internal/tools/commands/interactive"
-	k8s2 "k8s-assistant/internal/tools/commands/k8s"
+	k8sCommand "k8s-assistant/internal/tools/commands/k8s"
 	"k8s-assistant/internal/tools/decorators"
 
 	"k8s-assistant/internal/ollama"
@@ -36,20 +36,24 @@ func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *Comma
 				exclusiveExecution: true,
 			},
 			{
+				command:            decorators.NewTimerDecorator(k8sCommand.NewListEventsCommand(kubernetes)),
+				exclusiveExecution: false,
+			},
+			{
 				command:            decorators.NewTimerDecorator(files.NewReadFileCommand()),
 				exclusiveExecution: false,
 			},
 			{
-				command:            decorators.NewTimerDecorator(k8s2.NewListPodsCommand(kubernetes)),
+				command:            decorators.NewTimerDecorator(k8sCommand.NewListPodsCommand(kubernetes)),
 				exclusiveExecution: false,
 			},
 			{
-				command:            decorators.NewTimerDecorator(k8s2.NewListDeploymentsCommand(kubernetes)),
+				command:            decorators.NewTimerDecorator(k8sCommand.NewListDeploymentsCommand(kubernetes)),
 				exclusiveExecution: false,
 			},
 			{
 				command: decorators.NewApprovalDecorator(
-					decorators.NewTimerDecorator(k8s2.NewCreateDeploymentCommand(kubernetes)), approver.Confirm),
+					decorators.NewTimerDecorator(k8sCommand.NewCreateDeploymentCommand(kubernetes)), approver.Confirm),
 				exclusiveExecution: false,
 			},
 		},

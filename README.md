@@ -1,14 +1,15 @@
 # Kubernetes Assistant
 
-A Go CLI for asking questions about Kubernetes resources and requesting supported tasks in natural language. It uses the current kubeconfig context and a local Ollama model. The assistant can inspect pod and deployment status, create a Deployment in the selected namespace with user approval, and create or read files under its current working directory.
+A Go CLI for asking questions about Kubernetes resources and requesting supported tasks in natural language. It uses the current kubeconfig context and a local Ollama model. The assistant can inspect pod, deployment, and recent event status; create a Deployment in the selected namespace with user approval; and create or read files under its current working directory.
 
 ## What it does
 
 - Accepts a question or task and an optional namespace (`default` by default).
 - Sends the request and registered tool definitions to Ollama.
-- Lets the model inspect pod/deployment status, ask the user for missing details through `ask_user`, request Deployment creation, or create and read files through an allowlisted command registry.
+- Lets the model inspect pod/deployment status and recent Kubernetes Events, ask the user for missing details through `ask_user`, request Deployment creation, or create and read files through an allowlisted command registry.
 - Requires a console confirmation before attempting to create a Deployment. The prompt shows the tool name, namespace, and arguments; declining prevents the write.
 - Creates Deployments in the CLI-selected namespace using a name, container image, and replica count from 1 to 5.
+- Lists up to 20 recent Events from the CLI-selected namespace, newest first, with concise object, reason, message, count, and timestamp details.
 - Creates new files under the process working directory using relative paths, refuses to overwrite existing files, and requires parent directories to already exist.
 - Returns concise Kubernetes summaries to Ollama and prints its final answer.
 - Executes non-exclusive tool calls concurrently (up to four at a time) while preserving their original order in the conversation. `ask_user` and `create_file` are exclusive and must be called alone; the app rejects mixed batches before executing any calls and returns a rejection result for each call.

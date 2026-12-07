@@ -7,12 +7,13 @@ Use this document to continue the project and Go-learning sessions.
 - Learn Go by building a natural-language Kubernetes assistant that can answer questions about cluster resources and perform explicitly supported tasks, currently including Deployment and file operations.
 - Use the user's kubeconfig/current context and focus on one namespace per invocation.
 - Use Ollama locally (`gemma4:e2b` at `http://localhost:11434`) for the initial AI runtime.
-- The model may request only explicitly registered tools. It cannot run shell commands. Read tools list pods and deployments; the `create_deployment` write tool can create a Deployment in the CLI-selected namespace after the user approves the displayed tool name, namespace, and arguments.
+- The model may request only explicitly registered tools. It cannot run shell commands. Read tools list pods, deployments, and the 20 most recent Events in the CLI-selected namespace; the `create_deployment` write tool can create a Deployment in the selected namespace after the user approves the displayed tool name, namespace, and arguments.
 - The `create_file` tool creates new files beneath the process working directory using relative paths. It refuses to overwrite existing files and requires parent directories to exist. It is marked exclusive and intentionally has no approval prompt for now.
 - The `ask_user` tool collects missing task details through the shared console input. The assistant can continue after that tool result within the same invocation; it is not an open-ended chat session.
 - Commands declare whether they require exclusive execution. The registry supplies the exclusive tool names to the system prompt, and the app enforces the rule before starting workers: if an exclusive tool is mixed with other calls, none execute and the model receives one rejection result per call.
 - Deployment creation uses a name, container image, and 1–5 replicas. The image is run in the cluster, so review the approval prompt and use the write tool only where these changes are acceptable.
 - Send concise resource summaries rather than complete Kubernetes API objects.
+- Event summaries include the involved object, type, reason, message, occurrence count, reporting controller, and last-seen timestamp, sorted newest-first.
 - The CLI accepts one initial request and exits after the assistant's final response. `ask_user` clarification turns are supported inside that request's tool-call loop.
 - The user is new to Go and experienced with Java/Spring. Teach incrementally with small tasks, using Java comparisons when useful. Let the user implement first; provide code only when requested. Review correctness, idiomatic Go, readability, error handling, and relevant practices at the user's current level.
 - For terminal steps, explain and provide commands for the user to run; do not run commands on the user's behalf.
@@ -33,10 +34,10 @@ Use this document to continue the project and Go-learning sessions.
 - The agent loop stops with an error if it exceeds 10 tool-call rounds.
 - Ctrl+C cancels the shared context. That context is passed to Ollama HTTP requests and Kubernetes API calls.
 - Ollama is configured with a local base URL and model in `internal/ollama/client.go`. Requests use `http.NewRequestWithContext` and a reusable HTTP client with a two-minute timeout per request.
-- `internal/tools` contains an ordered registry used to build tool definitions and dispatch by command name. `internal/tools/commands` defines the command interface and the `list_pods`, `list_deployments`, and `create_deployment` implementations.
+- `internal/tools` contains an ordered registry used to build tool definitions and dispatch by command name. `internal/tools/commands` defines the command interface and the `list_pods`, `list_deployments`, `list_events`, and `create_deployment` implementations.
 - Tool results are JSON-encoded concise status summaries. Pod summaries include pod name/phase and per-container name, restart count, and waiting/terminated reason when present; pods without container statuses are still represented.
 - Deployment summaries include replica counts, images, labels, match-label selectors, and strategy. Conditions are not populated, and selector match expressions are not represented.
-- `go test ./...` and `go test -race ./...` have passed, but the current repository has no test files, so they only verify compilation and do not provide behavioral coverage.
+- Unit tests cover deterministic behavior using fake Kubernetes clients and temporary files; live Kubernetes and Ollama services are not required to run them.
 
 ## Environment and run command
 
