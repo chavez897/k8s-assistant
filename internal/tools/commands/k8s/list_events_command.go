@@ -25,8 +25,9 @@ func (command ListEventsCommand) Definition() ollama.Tools {
 	return ollama.Tools{
 		Type: "function",
 		Function: ollama.Function{
-			Name:        string(command.Name()),
-			Description: "List up to 20 most recent Events in the namespace selected by the CLI, newest first. Use this to diagnose recent cluster activity; this tool does not modify cluster resources.",
+			Name: string(command.Name()),
+			Description: "List up to 20 most recent Events in the namespace selected by the CLI, newest first. " +
+				"Use this to diagnose recent cluster activity; this tool does not modify cluster resources.",
 			Parameters: ollama.FunctionParameters{
 				Type:       "object",
 				Properties: map[string]any{},
