@@ -41,7 +41,7 @@ func TestGetEventsSortsNewestFirstAndLimitsResults(t *testing.T) {
 	for i, event := range events {
 		objects[i] = event
 	}
-	client := &Client{clientSet: fakekubernetes.NewSimpleClientset(objects...)}
+	client := &kubeClient{clientSet: fakekubernetes.NewSimpleClientset(objects...)}
 
 	got, err := client.GetEvents(context.Background(), "demo")
 	if err != nil {
@@ -65,7 +65,7 @@ func TestGetEventsSortsNewestFirstAndLimitsResults(t *testing.T) {
 }
 
 func TestGetEventsFiltersByNamespace(t *testing.T) {
-	client := &Client{clientSet: fakekubernetes.NewSimpleClientset(
+	client := &kubeClient{clientSet: fakekubernetes.NewSimpleClientset(
 		&corev1.Event{
 			ObjectMeta:     metav1.ObjectMeta{Name: "in-namespace", Namespace: "demo"},
 			InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: "demo-pod"},
@@ -86,7 +86,7 @@ func TestGetEventsFiltersByNamespace(t *testing.T) {
 }
 
 func TestGetEventsReturnsEmptyList(t *testing.T) {
-	client := &Client{clientSet: fakekubernetes.NewSimpleClientset()}
+	client := &kubeClient{clientSet: fakekubernetes.NewSimpleClientset()}
 
 	got, err := client.GetEvents(context.Background(), "demo")
 	if err != nil {
@@ -103,7 +103,7 @@ func TestGetEventsWrapsClientError(t *testing.T) {
 	clientSet.PrependReactor("list", "events", func(ktesting.Action) (bool, runtime.Object, error) {
 		return true, nil, wantErr
 	})
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	_, err := client.GetEvents(context.Background(), "demo")
 	if !errors.Is(err, wantErr) {

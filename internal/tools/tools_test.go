@@ -14,10 +14,10 @@ func TestRegistryDefinitionsAndExclusiveNames(t *testing.T) {
 	registry := NewCommandRegistry(console.NewConsoleInput(strings.NewReader("")), k8s.NewLazyClient())
 
 	definitions := registry.Definitions()
-	if len(definitions) != 7 {
-		t.Fatalf("got %d definitions, want 7", len(definitions))
+	if len(definitions) != 8 {
+		t.Fatalf("got %d definitions, want 8", len(definitions))
 	}
-	wantNames := []string{"ask_user", "create_file", "list_events", "read_file", "list_pods", "list_deployments", "create_deployment"}
+	wantNames := []string{"ask_user", "create_file", "list_events", "get_pod_logs", "read_file", "list_pods", "list_deployments", "create_deployment"}
 	for i, want := range wantNames {
 		if definitions[i].Function.Name != want {
 			t.Errorf("definition %d name = %q, want %q", i, definitions[i].Function.Name, want)

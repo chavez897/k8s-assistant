@@ -6,10 +6,11 @@ A Go CLI for asking questions about Kubernetes resources and requesting supporte
 
 - Accepts a question or task and an optional namespace (`default` by default).
 - Sends the request and registered tool definitions to Ollama.
-- Lets the model inspect pod/deployment status and recent Kubernetes Events, ask the user for missing details through `ask_user`, request Deployment creation, or create and read files through an allowlisted command registry.
+- Lets the model inspect pod/deployment status, recent Kubernetes Events, and pod logs, ask the user for missing details through `ask_user`, request Deployment creation, or create and read files through an allowlisted command registry.
 - Requires a console confirmation before attempting to create a Deployment. The prompt shows the tool name, namespace, and arguments; declining prevents the write.
 - Creates Deployments in the CLI-selected namespace using a name, container image, and replica count from 1 to 5.
 - Lists up to 20 recent Events from the CLI-selected namespace, newest first, with concise object, reason, message, count, and timestamp details.
+- Reads the last 200 log lines of a pod's container, keeping at most the most recent 16 KiB and dropping any partial leading line. The model can pass a container name for multi-container pods and request the previous container instance to diagnose crashes and restarts.
 - Creates new files under the process working directory using relative paths, refuses to overwrite existing files, and requires parent directories to already exist.
 - Returns concise Kubernetes summaries to Ollama and prints its final answer.
 - Executes non-exclusive tool calls concurrently (up to four at a time) while preserving their original order in the conversation. `ask_user` and `create_file` are exclusive and must be called alone; the app rejects mixed batches before executing any calls and returns a rejection result for each call.
@@ -17,12 +18,12 @@ A Go CLI for asking questions about Kubernetes resources and requesting supporte
 - Cancels in-flight Ollama HTTP and Kubernetes API requests when interrupted with Ctrl+C.
 - Limits the agent to 10 tool-call rounds and applies a two-minute timeout to each Ollama request.
 
-The model cannot execute shell commands; its actions are limited to the registered tools. Creating a Deployment runs the specified container image in the cluster and can consume resources. Review the confirmation details, use this capability only with a cluster where such writes are acceptable, and grant the kubeconfig identity only the permissions needed. File creation is confined to the process working directory and intentionally has no approval prompt. Run the assistant from a trusted project directory and request file creation only when intended. Keep Ollama local and private.
+The model cannot execute shell commands; its actions are limited to the registered tools. Creating a Deployment runs the specified container image in the cluster and can consume resources. Review the confirmation details, use this capability only with a cluster where such writes are acceptable, and grant the kubeconfig identity only the permissions needed. File creation is confined to the process working directory and intentionally has no approval prompt. Run the assistant from a trusted project directory and request file creation only when intended. Pod logs are sent to the model and can contain secrets or untrusted text; the model is instructed to treat them as data, not instructions. Keep Ollama local and private.
 
 ## Requirements
 
 - Go 1.27.3 or compatible with the module version in `go.mod`.
-- A reachable Kubernetes cluster and kubeconfig with permission to read pods/deployments and create deployments in the selected namespace.
+- A reachable Kubernetes cluster and kubeconfig with permission to read pods, pod logs (`pods/log`), deployments, and events, and to create deployments in the selected namespace.
 - Ollama running locally at `http://localhost:11434`, with the configured model `gemma4:e2b` available.
 
 The following setup uses kind with Podman, matching the project's development environment. Other Kubernetes distributions should work through the current kubeconfig context.

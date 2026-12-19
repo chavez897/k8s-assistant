@@ -40,6 +40,10 @@ func NewCommandRegistry(input *console.Input, kubernetes *k8s.LazyClient) *Comma
 				exclusiveExecution: false,
 			},
 			{
+				command:            decorators.NewTimerDecorator(k8sCommand.NewGetPodLogsCommand(kubernetes)),
+				exclusiveExecution: false,
+			},
+			{
 				command:            decorators.NewTimerDecorator(files.NewReadFileCommand()),
 				exclusiveExecution: false,
 			},
