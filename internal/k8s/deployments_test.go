@@ -41,7 +41,7 @@ func TestGetDeploymentsMapsDeploymentSummaries(t *testing.T) {
 		},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "other", Namespace: "other"}},
 	)
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	got, err := client.GetDeployments(context.Background(), "demo")
 	if err != nil {
@@ -74,7 +74,7 @@ func TestCreateDeploymentBuildsMatchingSelectorAndTemplateLabels(t *testing.T) {
 		created.Namespace = action.GetNamespace()
 		return true, created, nil
 	})
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	got, err := client.CreateDeployment(context.Background(), "demo", CreateDeploymentRequest{
 		Name:     "web",
@@ -114,7 +114,7 @@ func TestGetDeploymentsWrapsClientError(t *testing.T) {
 	clientSet.PrependReactor("list", "deployments", func(ktesting.Action) (bool, runtime.Object, error) {
 		return true, nil, wantErr
 	})
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	_, err := client.GetDeployments(context.Background(), "demo")
 	if !errors.Is(err, wantErr) {
@@ -128,7 +128,7 @@ func TestCreateDeploymentWrapsClientError(t *testing.T) {
 	clientSet.PrependReactor("create", "deployments", func(ktesting.Action) (bool, runtime.Object, error) {
 		return true, nil, wantErr
 	})
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	_, err := client.CreateDeployment(context.Background(), "demo", CreateDeploymentRequest{
 		Name: "web", Image: "nginx:1.27", Replicas: 1,

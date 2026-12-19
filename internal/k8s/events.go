@@ -12,7 +12,7 @@ import (
 
 const maxEventResults = 20
 
-func (k8sClient *Client) GetEvents(ctx context.Context, namespace string) ([]EventInfo, error) {
+func (k8sClient *kubeClient) GetEvents(ctx context.Context, namespace string) ([]EventInfo, error) {
 	events, err := k8sClient.clientSet.CoreV1().Events(namespace).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("could not list Kubernetes events: %w", err)

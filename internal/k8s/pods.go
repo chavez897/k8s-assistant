@@ -10,7 +10,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func (k8sClient *Client) GetPods(ctx context.Context, namespace string) ([]PodInfo, error) {
+func (k8sClient *kubeClient) GetPods(ctx context.Context, namespace string) ([]PodInfo, error) {
 	pods, err := k8sClient.clientSet.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("could not list Kubernetes pods: %w", err)
@@ -60,7 +60,7 @@ type PodLogs struct {
 	Logs      string `json:"logs"`
 }
 
-func (k8sClient *Client) GetPodLogs(ctx context.Context, namespace string, request PodLogsRequest) (PodLogs, error) {
+func (k8sClient *kubeClient) GetPodLogs(ctx context.Context, namespace string, request PodLogsRequest) (PodLogs, error) {
 	options := &corev1.PodLogOptions{
 		Container: request.Container,
 		Previous:  request.Previous,

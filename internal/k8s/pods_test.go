@@ -42,7 +42,7 @@ func TestGetPodsSummarizesContainerStatesAndPodsWithoutStatuses(t *testing.T) {
 			Status:     corev1.PodStatus{Phase: corev1.PodRunning},
 		},
 	)
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	got, err := client.GetPods(context.Background(), "demo")
 	if err != nil {
@@ -76,7 +76,7 @@ func TestGetPodsWrapsClientError(t *testing.T) {
 	clientSet.PrependReactor("list", "pods", func(ktesting.Action) (bool, runtime.Object, error) {
 		return true, nil, wantErr
 	})
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	_, err := client.GetPods(context.Background(), "demo")
 	if !errors.Is(err, wantErr) {

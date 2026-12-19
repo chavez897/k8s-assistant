@@ -6,7 +6,7 @@ import (
 )
 
 type LazyClient struct {
-	client *Client
+	client *kubeClient
 	mutex  sync.Mutex
 }
 
@@ -14,11 +14,11 @@ func NewLazyClient() *LazyClient {
 	return &LazyClient{}
 }
 
-func (lazyClient *LazyClient) getClient() (*Client, error) {
+func (lazyClient *LazyClient) getClient() (*kubeClient, error) {
 	lazyClient.mutex.Lock()
 	defer lazyClient.mutex.Unlock()
 	if lazyClient.client == nil {
-		client, err := NewClient()
+		client, err := newKubeClient()
 		if err != nil {
 			return nil, err
 		}
@@ -57,4 +57,12 @@ func (lazyClient *LazyClient) CreateDeployment(ctx context.Context, namespace st
 		return DeploymentInfo{}, err
 	}
 	return client.CreateDeployment(ctx, namespace, request)
+}
+
+func (lazyClient *LazyClient) GetPodLogs(ctx context.Context, namespace string, request PodLogsRequest) (PodLogs, error) {
+	client, err := lazyClient.getClient()
+	if err != nil {
+		return PodLogs{}, err
+	}
+	return client.GetPodLogs(ctx, namespace, request)
 }

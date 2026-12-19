@@ -13,7 +13,7 @@ import (
 
 func TestGetPodLogsPassesOptionsAndReturnsLogs(t *testing.T) {
 	clientSet := fakekubernetes.NewSimpleClientset()
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	got, err := client.GetPodLogs(context.Background(), "demo", PodLogsRequest{
 		PodName:   "web",
@@ -49,7 +49,7 @@ func TestGetPodLogsPassesOptionsAndReturnsLogs(t *testing.T) {
 
 func TestGetPodLogsLeavesTailLinesUnsetWhenZero(t *testing.T) {
 	clientSet := fakekubernetes.NewSimpleClientset()
-	client := &Client{clientSet: clientSet}
+	client := &kubeClient{clientSet: clientSet}
 
 	if _, err := client.GetPodLogs(context.Background(), "demo", PodLogsRequest{PodName: "web"}); err != nil {
 		t.Fatalf("GetPodLogs() error = %v", err)

@@ -7,11 +7,11 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 )
 
-type Client struct {
+type kubeClient struct {
 	clientSet kubernetes.Interface
 }
 
-func NewClient() (*Client, error) {
+func newKubeClient() (*kubeClient, error) {
 	config, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 		clientcmd.NewDefaultClientConfigLoadingRules(),
 		&clientcmd.ConfigOverrides{},
@@ -25,5 +25,5 @@ func NewClient() (*Client, error) {
 		return nil, fmt.Errorf("could not create Kubernetes client: %w", err)
 	}
 
-	return &Client{clientSet: clientSet}, nil
+	return &kubeClient{clientSet: clientSet}, nil
 }
