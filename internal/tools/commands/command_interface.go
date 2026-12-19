@@ -16,6 +16,7 @@ const (
 	ToolNameCreateFile       ToolName = "create_file"
 	ToolNameReadFile         ToolName = "read_file"
 	ToolNameListEvents       ToolName = "list_events"
+	ToolNameGetPodLogs       ToolName = "get_pod_logs"
 )
 
 type Command interface {

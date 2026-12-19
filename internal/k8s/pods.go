@@ -46,10 +46,10 @@ func (k8sClient *kubeClient) GetPods(ctx context.Context, namespace string) ([]P
 const maxPodLogBytes = 16 * 1024
 
 type PodLogsRequest struct {
-	PodName   string
-	Container string
-	TailLines int64
-	Previous  bool
+	PodName   string `json:"pod_name"`
+	Container string `json:"container"`
+	TailLines int64  `json:"tail_lines"`
+	Previous  bool   `json:"previous"`
 }
 
 type PodLogs struct {
